@@ -128,3 +128,33 @@ open http://localhost
 Caddy serves `localhost` with its internal CA — the browser will warn
 about the certificate; that's expected locally. HTTPS-only behaviour
 (`SECURE_COOKIES=true`) works because Caddy terminates TLS.
+
+## Other apps (hi.events, listmonk, n8n)
+
+`other-apps/` is a standalone compose project (`rodent-apps`) hosting
+hi.events (`events.<domain>`), listmonk (`newsletter.<domain>`) and n8n
+(`n8n.<domain>`) on the same VPS. It publishes no ports — the main
+stack's Caddy reverse-proxies the three subdomains over the shared
+external `proxy` Docker network (`docker network create proxy`, one-time,
+before first `up -d` of either stack). The subdomain blocks live in
+`other-apps/Caddyfile`, mounted into the main Caddy at
+`/etc/caddy/apps.d/` and picked up by the root `Caddyfile`'s
+`import /etc/caddy/apps.d/*.caddy` — comment out that volume in
+`docker-compose.prod.yml` to serve the main site alone, or run the apps
+on a dedicated box with `other-apps/docker-compose.caddy.yml`. Deploy,
+backup, restore and move-to-another-box steps live in
+`other-apps/README.md`; its secrets live in `other-apps/.env`
+(gitignored), separate from `.env.prod`.
+
+One-time server setup:
+
+```sh
+docker network create proxy
+cd other-apps && cp .env.example .env && $EDITOR .env
+docker compose --env-file .env up -d postgres
+docker compose --env-file .env run --rm listmonk ./listmonk --install --yes
+docker compose --env-file .env up -d
+```
+
+Plus DNS A/AAAA records for `events.`, `newsletter.` and `n8n.` — Caddy
+provisions the certs on first request.

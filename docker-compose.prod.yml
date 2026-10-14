@@ -65,16 +65,27 @@ services:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env.prod}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Import the other-apps subdomains (hi.events / listmonk / n8n) when
+      # they run on this node. To serve the main site alone, comment out
+      # this line — the Caddyfile's `import /etc/caddy/apps.d/*.caddy`
+      # harmlessly matches nothing. See other-apps/README.md.
+      - ./other-apps/Caddyfile:/etc/caddy/apps.d/01-apps.caddy:ro
       - caddy_data:/data
       - caddy_config:/config
     networks:
       - internal
+      - proxy
     depends_on:
       - app
     restart: unless-stopped
 
 networks:
   internal:
+  # Shared with the other-apps compose project (hi.events / listmonk /
+  # n8n) so this Caddy can reverse-proxy their subdomains. Created once
+  # with: docker network create proxy
+  proxy:
+    external: true
 
 volumes:
   pgdata:

@@ -1,0 +1,19 @@
+# listmonk config — deliberately minimal. Everything else (root URL, SMTP
+# servers, from-address, bounce settings, admin users) lives in the
+# database and is managed from the admin UI (Settings). The DB password is
+# injected via the LISTMONK_db__password env var in docker-compose.yml.
+
+[app]
+# Listen on all interfaces so Caddy can reach the container.
+address = "0.0.0.0:9000"
+
+[db]
+host = "postgres"
+port = 5432
+user = "rodent_apps"
+database = "listmonk"
+ssl_mode = "disable"
+max_open = 25
+max_idle = 25
+max_lifetime = "300s"
+params = ""

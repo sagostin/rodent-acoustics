@@ -47,6 +47,11 @@ docker compose up -d         # local dev Postgres :5432 (db only, by design)
 # production stack (db + app + Caddy; see docs/deployment.md)
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 ./scripts/backup.sh          # pg_dump + uploads tar → backups/<ts>/
+
+# other-apps stack (hi.events / listmonk / n8n; see other-apps/README.md)
+docker network create proxy  # one-time; shared with the prod Caddy
+cd other-apps && docker compose --env-file .env up -d
+./other-apps/backup.sh       # dumps all 3 app DBs + volumes
 ```
 
 ## Hard rules

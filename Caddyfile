@@ -17,3 +17,10 @@
 www.{$DOMAIN} {
 	redir https://{$DOMAIN}{uri} permanent
 }
+
+# other-apps subdomains (events./newsletter./n8n.) are imported here when
+# the apps run on this node: docker-compose.prod.yml mounts
+# other-apps/Caddyfile into /etc/caddy/apps.d/. An empty apps.d is valid —
+# without the mount this file serves the main site alone. See
+# other-apps/README.md.
+import /etc/caddy/apps.d/*.caddy

@@ -1,0 +1,164 @@
+# Third-party apps for rodentacoustics.ca — hi.events, listmonk, n8n.
+#
+#   cp .env.example .env && $EDITOR .env
+#   docker network create proxy   # one-time, if the main stack hasn't made it
+#   docker compose up -d postgres
+#   docker compose run --rm listmonk ./listmonk --install --yes
+#   docker compose up -d
+#
+# Standalone compose project: no ports are published. The main site's Caddy
+# (rodent-acoustics-prod) reaches these containers over the shared external
+# `proxy` network. To move to another box: copy this directory, stand up a
+# Caddy there with the subdomain blocks from the repo-root Caddyfile, and
+# flip DNS.
+#
+# One shared Postgres holds all three databases (hi-events, listmonk, n8n),
+# created by postgres-init/ on first boot.
+name: rodent-apps
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: rodent_apps
+      POSTGRES_PASSWORD: ${APPS_POSTGRES_PASSWORD:?set APPS_POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rodent_apps"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - redisdata:/data
+    restart: unless-stopped
+
+  # https://hi.events/docs/getting-started/quick-start-self-hosted
+  # Production image per docker/all-in-one/README.md. Listens on :80 in-container.
+  hievents:
+    image: daveearley/hi.events-all-in-one:latest
+    environment:
+      # Frontend (VITE_* is baked at container start, not image build)
+      VITE_FRONTEND_URL: https://events.${DOMAIN}
+      VITE_API_URL_CLIENT: https://events.${DOMAIN}/api
+      VITE_API_URL_SERVER: http://localhost:80/api
+      VITE_STRIPE_PUBLISHABLE_KEY: ${HIEVENTS_STRIPE_PUBLISHABLE_KEY:-pk_test_123456789}
+      VITE_APP_NAME: ${HIEVENTS_APP_NAME:-rodentacoustics.ca events}
+      VITE_COOKIE_CONSENT_ENABLED: "false"
+      # Backend
+      APP_KEY: ${HIEVENTS_APP_KEY:?set HIEVENTS_APP_KEY in .env (echo base64:$(openssl rand -base64 32))}
+      JWT_SECRET: ${HIEVENTS_JWT_SECRET:?set HIEVENTS_JWT_SECRET in .env (openssl rand -base64 32)}
+      APP_FRONTEND_URL: https://events.${DOMAIN}
+      APP_CDN_URL: https://events.${DOMAIN}/storage
+      APP_DISABLE_REGISTRATION: ${HIEVENTS_DISABLE_REGISTRATION:-false}
+      APP_SAAS_MODE_ENABLED: "false"
+      APP_TRUSTED_PROXIES: "*"
+      LOG_CHANNEL: stderr
+      QUEUE_CONNECTION: redis
+      # Mail — separate transactional provider from the main site's booking mail
+      MAIL_MAILER: smtp
+      MAIL_DRIVER: smtp
+      MAIL_HOST: ${HIEVENTS_MAIL_HOST:?set HIEVENTS_MAIL_HOST in .env}
+      MAIL_PORT: ${HIEVENTS_MAIL_PORT:-587}
+      MAIL_USERNAME: ${HIEVENTS_MAIL_USERNAME:?set HIEVENTS_MAIL_USERNAME in .env}
+      MAIL_PASSWORD: ${HIEVENTS_MAIL_PASSWORD:?set HIEVENTS_MAIL_PASSWORD in .env}
+      MAIL_ENCRYPTION: tls
+      MAIL_AUTO_TLS: "true"
+      MAIL_VERIFY_PEER: "true"
+      MAIL_FROM_ADDRESS: ${HIEVENTS_MAIL_FROM_ADDRESS:?set HIEVENTS_MAIL_FROM_ADDRESS in .env}
+      MAIL_FROM_NAME: ${HIEVENTS_MAIL_FROM_NAME:-rodentacoustics.ca}
+      # Storage / DB / cache
+      FILESYSTEM_PUBLIC_DISK: public
+      FILESYSTEM_PRIVATE_DISK: local
+      DATABASE_URL: postgresql://rodent_apps:${APPS_POSTGRES_PASSWORD}@postgres:5432/hi-events
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      # Stripe
+      STRIPE_PUBLIC_KEY: ${HIEVENTS_STRIPE_PUBLISHABLE_KEY:-pk_test_123456789}
+      STRIPE_SECRET_KEY: ${HIEVENTS_STRIPE_SECRET_KEY:-sk_test_123456789}
+      STRIPE_WEBHOOK_SECRET: ${HIEVENTS_STRIPE_WEBHOOK_SECRET:-whsec_test_123456789}
+      WEBHOOK_QUEUE_NAME: webhook-queue
+    networks:
+      - internal
+      - proxy
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # https://listmonk.app — listens on :9000 in-container.
+  # First boot: docker compose run --rm listmonk ./listmonk --install --yes
+  listmonk:
+    image: listmonk/listmonk:latest
+    command: ["./listmonk"]
+    environment:
+      TZ: ${TZ:-UTC}
+      # DB password stays out of the committed config.toml
+      LISTMONK_db__password: ${APPS_POSTGRES_PASSWORD}
+    volumes:
+      - ./listmonk/config.toml:/listmonk/config.toml:ro
+      - listmonk_uploads:/listmonk/uploads
+    networks:
+      - internal
+      - proxy
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # https://n8n.io — listens on :5678 in-container. Admin console + webhooks.
+  n8n:
+    image: n8nio/n8n:latest
+    environment:
+      N8N_HOST: n8n.${DOMAIN}
+      N8N_PROTOCOL: https
+      N8N_PORT: "5678"
+      WEBHOOK_URL: https://n8n.${DOMAIN}/
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?set N8N_ENCRYPTION_KEY in .env (openssl rand -hex 32)}
+      GENERIC_TIMEZONE: ${TZ:-UTC}
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: "5432"
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: rodent_apps
+      DB_POSTGRESDB_PASSWORD: ${APPS_POSTGRES_PASSWORD}
+      # Queue-mode off; single main instance is fine at this scale
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "336" # hours (14 days)
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - internal
+      - proxy
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  internal:
+  proxy:
+    external: true
+
+volumes:
+  pgdata:
+  redisdata:
+  listmonk_uploads:
+  n8n_data:

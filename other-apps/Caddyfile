@@ -1,0 +1,50 @@
+# other-apps subdomains for rodentacoustics.ca — hi.events, listmonk, n8n.
+#
+# This file is deliberately usable two ways:
+#
+#   1. SAME NODE — imported by the repo-root Caddyfile. The prod stack
+#      mounts it at /etc/caddy/apps.d/01-apps.caddy and the main Caddyfile
+#      picks it up via `import /etc/caddy/apps.d/*.caddy`. The containers
+#      are reached over the shared external `proxy` network.
+#
+#   2. DEDICATED BOX — used as the whole Caddyfile of the optional caddy
+#      service in docker-compose.caddy.yml (`-f docker-compose.yml
+#      -f docker-compose.caddy.yml up -d`), which publishes 80/443.
+#
+# DOMAIN comes from .env (e.g. DOMAIN=rodentacoustics.ca). DNS A/AAAA
+# records for the three subdomains must point at whichever box serves them.
+
+events.{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy hievents:80
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+newsletter.{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy listmonk:9000
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+n8n.{$DOMAIN} {
+	encode zstd gzip
+	# Caddy forwards websocket upgrade headers automatically (n8n's
+	# console uses them for live execution updates).
+	reverse_proxy n8n:5678
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

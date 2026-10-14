@@ -1,0 +1,40 @@
+# Optional override: run Caddy with the apps on a DEDICATED box (i.e. when
+# other-apps are NOT on the same node as rodentacoustics.ca).
+#
+#   docker network create proxy   # one-time on this box
+#   docker compose -f docker-compose.yml -f docker-compose.caddy.yml \
+#     --env-file .env up -d
+#
+# This is the only service here that publishes ports. It uses
+# ./Caddyfile (the apps subdomain blocks) as its entire config; the main
+# site's Caddyfile is not involved. DNS for events./newsletter./n8n. must
+# point at THIS box.
+#
+# On the main site's box, remember to remove the apps mount from
+# docker-compose.prod.yml (and `up -d` its caddy) once DNS has flipped.
+name: rodent-apps
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - proxy
+    depends_on:
+      - hievents
+      - listmonk
+      - n8n
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
