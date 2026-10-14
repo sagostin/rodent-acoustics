@@ -1,0 +1,15 @@
+.git
+node_modules
+web/node_modules
+web/dist
+api/bin
+api/uploads
+uploads
+backups
+*.env
+.env
+.env.prod
+initial
+docs
+*.md
+!README.md

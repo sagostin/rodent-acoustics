@@ -1,0 +1,23 @@
+# Local development database only — `docker compose up -d`, then run the
+# API (`go run ./cmd/server`) and web (`npm run dev`) natively. The full
+# production stack (db + app + Caddy) lives in docker-compose.prod.yml.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: rodent-acoustics-db
+    environment:
+      POSTGRES_USER: rodent
+      POSTGRES_PASSWORD: rodent
+      POSTGRES_DB: rodent_acoustics
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rodent -d rodent_acoustics"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

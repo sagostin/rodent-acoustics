@@ -1,0 +1,83 @@
+# Production stack for rodentacoustics.ca.
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#
+# Postgres and the app stay on the internal network — only Caddy publishes
+# ports (80/443). Reach the DB from the host with:
+#   docker compose -f docker-compose.prod.yml exec db psql -U rodent rodent_acoustics
+#
+# The explicit project name keeps containers/volumes separate from the
+# dev compose file (which shares this directory name by default).
+name: rodent-acoustics-prod
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: rodent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}
+      POSTGRES_DB: rodent_acoustics
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rodent -d rodent_acoustics"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      LISTEN_ADDR: ":8080"
+      DATABASE_URL: postgres://rodent:${POSTGRES_PASSWORD}@db:5432/rodent_acoustics?sslmode=disable
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env.prod}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@rodentacoustics.ca}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env.prod}
+      SECURE_COOKIES: "true"
+      # Optional booking notifications — leave blank to log instead.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      BOOKING_NOTIFY_EMAIL: ${BOOKING_NOTIFY_EMAIL:-booking@rodentacoustics.ca}
+    volumes:
+      - uploads:/app/uploads
+    networks:
+      - internal
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env.prod}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - internal
+    depends_on:
+      - app
+    restart: unless-stopped
+
+networks:
+  internal:
+
+volumes:
+  pgdata:
+  uploads:
+  caddy_data:
+  caddy_config:

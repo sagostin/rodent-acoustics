@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Methodology · Rodent Acoustics</title>
+<meta name="description" content="Subterranean acoustic communication">
+<meta name="theme-color" content="#121214">
+<link rel="icon" href="../static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../static/site.css">
+</head>
+<body>
+<a class="ra-skip" href="#main">Skip to content</a>
+
+<header class="ra-header">
+<nav aria-label="Main" style="max-width: 1200px; margin: 0 auto; padding: 10px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px">
+<a href=".." aria-label="Rodent Acoustics home" style="font-family: 'Big Shoulders Stencil Display', sans-serif; font-weight: 900; font-size: 30px; line-height: 1; letter-spacing: 2px; color: #7b4fc4; text-decoration: none; padding: 6px 0">RDNT</a>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 2px 22px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase">
+<a class="ra-link" href="..#rig" style="text-decoration: none; padding: 11px 0; color: #c9ccd1; border-bottom: 2px solid transparent">Rig</a>
+<a class="ra-link" href="../stacks" style="text-decoration: none; padding: 11px 0; color: #c9ccd1; border-bottom: 2px solid transparent">Stacks</a>
+<a class="ra-link" href="../scan" style="text-decoration: none; padding: 11px 0; color: #c9ccd1; border-bottom: 2px solid transparent">Scan</a>
+<a class="ra-link" href="..#log" style="text-decoration: none; padding: 11px 0; color: #c9ccd1; border-bottom: 2px solid transparent">Log</a>
+<a class="ra-link" href="" aria-current="page" style="text-decoration: none; padding: 11px 0; color: #f2c230; border-bottom: 2px solid #f2c230">Data</a>
+<a class="ra-link" href="../about" style="text-decoration: none; padding: 11px 0; color: #c9ccd1; border-bottom: 2px solid transparent">About</a>
+<a class="ra-btn" href="..#book" style="text-decoration: none; color: #121214; background: #f2c230; font-weight: 600; padding: 10px 16px; margin-left: 4px">Book the rig</a>
+</div>
+</nav>
+</header>
+
+<main id="main">
+<section style="max-width: 1200px; margin: 0 auto; padding: 72px 24px 48px; display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 12px; letter-spacing: 3px; color: #7c808a">METHODOLOGY · REV A</div>
+<h1 style="margin: 0; font-family: 'Big Shoulders Stencil Display', sans-serif; font-weight: 900; font-size: clamp(3.4rem, 9vw, 7rem); line-height: 0.88; color: #e6e8eb">MEASURED HOW?</h1>
+<p style="margin: 0; max-width: 42rem; color: #b4b8bf">Every number on this site comes out of the same procedure, so you can check it, repeat it, or tell us where it's wrong. Raw files are unsmoothed. The charts are smoothed for reading.</p>
+</section>
+
+<section style="max-width: 1200px; margin: 0 auto; padding: 0 24px 72px; display: flex; flex-wrap: wrap; gap: 40px">
+<div style="flex: 1 1 480px; display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 12px; letter-spacing: 3px; color: #7c808a">THE KIT</div>
+<div style="border-top: 1px solid #3a3d44">
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 4px; border-bottom: 1px solid #3a3d44"><span style="color: #7c808a">Mic</span><span style="color: #e6e8eb; text-align: right">[mic model], individually calibrated</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 4px; border-bottom: 1px solid #3a3d44"><span style="color: #7c808a">Interface</span><span style="color: #e6e8eb; text-align: right">[interface], loopback timing ref</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 4px; border-bottom: 1px solid #3a3d44"><span style="color: #7c808a">Software</span><span style="color: #e6e8eb; text-align: right">Room EQ Wizard [version]</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 4px; border-bottom: 1px solid #3a3d44"><span style="color: #7c808a">SPL reference</span><span style="color: #e6e8eb; text-align: right">[calibrator], 94 dB @ 1 kHz</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 4px; border-bottom: 1px solid #3a3d44"><span style="color: #7c808a">Impedance</span><span style="color: #e6e8eb; text-align: right">[jig / method]</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 4px; border-bottom: 1px solid #3a3d44"><span style="color: #7c808a">Sweep</span><span style="color: #e6e8eb; text-align: right">[__] s log sweep, [__] passes averaged</span></div>
+</div>
+</div>
+<figure style="flex: 1 1 420px; margin: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 12px; letter-spacing: 3px; color: #7c808a">GROUND-PLANE SETUP · SUBS</div>
+<div style="height: 280px; background: #18191d; border: 1px solid #2c2e34; position: relative" aria-label="Diagram: sub cabinet on open ground, microphone lying on the ground one metre in front">
+<div style="position: absolute; left: 60px; bottom: 60px; width: 130px; height: 110px; border: 2px solid #c9ccd1; background: #121214; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #9a9ea6">218-0X</div>
+<div style="position: absolute; left: 330px; bottom: 60px; width: 34px; height: 8px; background: #f2c230; border-radius: 2px"></div>
+<div style="position: absolute; left: 318px; bottom: 74px; font-size: 11px; color: #f2c230">MIC</div>
+<div style="position: absolute; left: 190px; right: 76px; bottom: 34px; border-top: 1px dashed #9a9ea6"></div>
+<div style="position: absolute; left: 230px; bottom: 12px; font-size: 11px; color: #9a9ea6">[__] m, on axis</div>
+<div style="position: absolute; left: 24px; right: 24px; bottom: 58px; height: 2px; background: #5a5e3a"></div>
+<div style="position: absolute; left: 24px; top: 18px; font-size: 11px; color: #7c808a">Open ground · nothing within [__] m</div>
+</div>
+<figcaption style="font-size: 12px; color: #7c808a">Tops are measured at [__] m on a stand, gated at [__] ms. Ground-plane for anything under [__] Hz.</figcaption>
+</figure>
+</section>
+
+<section style="border-top: 1px solid #2c2e34; background: #18191d">
+<div style="max-width: 1200px; margin: 0 auto; padding: 80px 24px; display: flex; flex-direction: column; gap: 28px">
+<h2 style="margin: 0; font-family: 'Big Shoulders Stencil Display', sans-serif; font-weight: 900; font-size: clamp(2.4rem, 5vw, 3.8rem); line-height: 1; color: #e6e8eb">THE PROCEDURE</h2>
+<ol style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
+<li style="border-top: 3px solid #f2c230; padding-top: 14px"><div style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; font-size: 2rem; color: #f2c230; line-height: 1">01</div><div style="font-weight: 600; color: #e6e8eb; margin-top: 6px">Warm up</div><div style="font-size: 14px; color: #9a9ea6">Pink noise at moderate level for [__] min so the suspensions settle.</div></li>
+<li style="border-top: 3px solid #f2c230; padding-top: 14px"><div style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; font-size: 2rem; color: #f2c230; line-height: 1">02</div><div style="font-weight: 600; color: #e6e8eb; margin-top: 6px">Same spot, every box</div><div style="font-size: 14px; color: #9a9ea6">Box on marks, mic on marks. Position is photographed per session.</div></li>
+<li style="border-top: 3px solid #f2c230; padding-top: 14px"><div style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; font-size: 2rem; color: #f2c230; line-height: 1">03</div><div style="font-weight: 600; color: #e6e8eb; margin-top: 6px">Calibrate level</div><div style="font-size: 14px; color: #9a9ea6">Calibrator on the mic before and after. A drift over [__] dB voids the session.</div></li>
+<li style="border-top: 3px solid #f2c230; padding-top: 14px"><div style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; font-size: 2rem; color: #f2c230; line-height: 1">04</div><div style="font-weight: 600; color: #e6e8eb; margin-top: 6px">Sweep</div><div style="font-size: 14px; color: #9a9ea6">[__] passes averaged, same drive voltage for every box: [__] V.</div></li>
+<li style="border-top: 3px solid #f2c230; padding-top: 14px"><div style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; font-size: 2rem; color: #f2c230; line-height: 1">05</div><div style="font-weight: 600; color: #e6e8eb; margin-top: 6px">Impedance</div><div style="font-size: 14px; color: #9a9ea6">Separate sweep. Tuning (Fb) is read from the impedance dip, not the SPL curve.</div></li>
+<li style="border-top: 3px solid #f2c230; padding-top: 14px"><div style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; font-size: 2rem; color: #f2c230; line-height: 1">06</div><div style="font-weight: 600; color: #e6e8eb; margin-top: 6px">Export &amp; commit</div><div style="font-size: 14px; color: #9a9ea6">Raw .mdat plus text exports go into the repo. The site rebuilds from them.</div></li>
+</ol>
+</div>
+</section>
+
+<section style="border-top: 1px solid #2c2e34">
+<div style="max-width: 1200px; margin: 0 auto; padding: 80px 24px; display: flex; flex-wrap: wrap; gap: 48px">
+<div style="flex: 1 1 460px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-family: 'Big Shoulders Stencil Display', sans-serif; font-weight: 900; font-size: clamp(2.2rem, 4.6vw, 3.4rem); line-height: 1; color: #e6e8eb">HOW PRESETS ARE MADE</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 15px">
+<li style="display: flex; gap: 12px"><span aria-hidden="true" style="color: #7b4fc4">▲</span><span>The base preset is tuned on the batch average toward the target curve.</span></li>
+<li style="display: flex; gap: 12px"><span aria-hidden="true" style="color: #7b4fc4">▲</span><span>Per-box correction only where a unit strays more than ±[__] dB from the batch average.</span></li>
+<li style="display: flex; gap: 12px"><span aria-hidden="true" style="color: #7b4fc4">▲</span><span>At most [__] PEQ bands per box. No boost greater than [__] dB. Cuts are preferred over boosts.</span></li>
+<li style="display: flex; gap: 12px"><span aria-hidden="true" style="color: #7b4fc4">▲</span><span>Limiters are set from the driver data and amp voltage, never by ear.</span></li>
+</ul>
+</div>
+<div style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 16px; border: 1px solid #3a3d44; padding: 28px">
+<div style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; font-size: 1.8rem; line-height: 1; color: #f2c230">WHAT THIS ISN'T</div>
+<ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #b4b8bf">
+<li>Not anechoic. Ground reflections and weather leave their mark.</li>
+<li>Mic calibration is good to about ±[__] dB.</li>
+<li>Box-to-box comparisons are solid; absolute numbers less so.</li>
+<li>Found a mistake? Open an issue. We'll fix it and credit you in the log.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section style="border-top: 1px solid #2c2e34; background: #18191d">
+<div style="max-width: 1200px; margin: 0 auto; padding: 56px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px">
+<div style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; font-size: 2rem; line-height: 1; color: #e6e8eb">REPEAT IT YOURSELF</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a class="ra-btn" href="..#data" style="text-decoration: none; background: #f2c230; color: #121214; font-weight: 600; padding: 14px 20px; text-transform: uppercase; letter-spacing: 1px">Raw files ↓</a>
+<a class="ra-btn" href="#" style="text-decoration: none; border: 2px solid #c9ccd1; padding: 12px 18px; text-transform: uppercase; letter-spacing: 1px">[repo]</a>
+</div>
+</div>
+</section>
+
+</main>
+
+<footer style="border-top: 1px solid #2c2e34; overflow: hidden">
+<div style="max-width: 1200px; margin: 0 auto; padding: 56px 24px 0; display: flex; flex-direction: column; gap: 40px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 32px; font-size: 14px">
+<nav aria-label="The rig" style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 11px; letter-spacing: 3px; color: #7c808a; text-transform: uppercase; margin-bottom: 4px">The rig</div>
+<a class="ra-link" href="..#rig" style="text-decoration: none; padding: 2px 0">Series A &amp; B</a>
+<a class="ra-link" href="../m/218" style="text-decoration: none; padding: 2px 0">RDNT-218</a>
+<a class="ra-link" href="../m/mh2" style="text-decoration: none; padding: 2px 0">RDNT-MH2</a>
+<a class="ra-link" href="../m/jm" style="text-decoration: none; padding: 2px 0">RDNT-JM</a>
+<a class="ra-link" href="../m/th" style="text-decoration: none; padding: 2px 0">RDNT-TH</a>
+<a class="ra-link" href="../stacks" style="text-decoration: none; padding: 2px 0">Stack configs</a>
+<a class="ra-link" href="../scan" style="text-decoration: none; padding: 2px 0">Scan a box</a>
+<a class="ra-link" href="../coi" style="text-decoration: none; padding: 2px 0">Production register</a>
+</nav>
+<nav aria-label="Data" style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 11px; letter-spacing: 3px; color: #7c808a; text-transform: uppercase; margin-bottom: 4px">Data</div>
+<a class="ra-link" href="..#data" style="text-decoration: none; padding: 2px 0">Open data</a>
+<a class="ra-link" href="" style="text-decoration: none; padding: 2px 0">Methodology</a>
+<a class="ra-link" href="../service" style="text-decoration: none; padding: 2px 0">Service log</a>
+<a class="ra-link" href="../fund" style="text-decoration: none; padding: 2px 0">Wear fund</a>
+</nav>
+<nav aria-label="Promoters" style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 11px; letter-spacing: 3px; color: #7c808a; text-transform: uppercase; margin-bottom: 4px">Promoters</div>
+<a class="ra-link" href="..#book" style="text-decoration: none; padding: 2px 0">Book the rig</a>
+<a class="ra-link" href="../terms" style="text-decoration: none; padding: 2px 0">Booking terms</a>
+<a class="ra-link" href="../kit" style="text-decoration: none; padding: 2px 0">Promoter kit</a>
+<a class="ra-link" href="../faq" style="text-decoration: none; padding: 2px 0">FAQ</a>
+</nav>
+<nav aria-label="The burrow" style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 11px; letter-spacing: 3px; color: #7c808a; text-transform: uppercase; margin-bottom: 4px">The burrow</div>
+<a class="ra-link" href="../about" style="text-decoration: none; padding: 2px 0">About</a>
+<a class="ra-link" href="../crew" style="text-decoration: none; padding: 2px 0">Join the burrow</a>
+<a class="ra-link" href="../ear-care" style="text-decoration: none; padding: 2px 0">Ear care</a>
+<a class="ra-link" href="../privacy" style="text-decoration: none; padding: 2px 0">Privacy</a>
+<a class="ra-link" href="../found" style="text-decoration: none; padding: 2px 0">Found a box?</a>
+</nav>
+</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; color: #7c808a; border-top: 1px solid #2c2e34; padding-top: 18px">
+<span>Rodent Acoustics · Kelowna, BC · Est. 2026</span>
+<span>Unlicensed reproductions. Fully licensed rodents.</span>
+</div>
+<div aria-hidden="true" style="font-family: 'Big Shoulders Stencil Display', sans-serif; font-weight: 900; font-size: clamp(6rem, 24vw, 20rem); line-height: 0.8; letter-spacing: 6px; color: #1c1d22; margin-bottom: -0.12em">RDNT</div>
+</div>
+</footer>
+
+
+</body>
+</html>

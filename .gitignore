@@ -1,0 +1,28 @@
+# Go
+api/bin/
+api/.env
+api/server
+
+#IntelliJ
+.idea
+.junie
+
+# Production / local artifacts
+.env.prod
+uploads/
+backups/
+
+# Embedded SPA build output (a placeholder index.html stays committed so
+# plain `go build ./...` works before scripts/build.sh has run)
+api/internal/web/dist/*
+!api/internal/web/dist/index.html
+
+# Node
+web/node_modules/
+web/dist/
+web/.env.local
+
+# OS / editors
+.DS_Store
+.idea/
+*.iml

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan or verify a box · Rodent Acoustics</title>
+<meta name="description" content="Subterranean acoustic communication">
+<meta name="theme-color" content="#121214">
+<link rel="icon" href="../static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../static/site.css">
+</head>
+<body>
+<a class="ra-skip" href="#main">Skip to content</a>
+
+<header class="ra-header">
+<nav aria-label="Main" style="max-width: 640px; margin: 0 auto; padding: 8px 20px; display: flex; justify-content: space-between; align-items: center">
+<a href=".." aria-label="Rodent Acoustics home" style="font-family: 'Big Shoulders Stencil Display', sans-serif; font-weight: 900; font-size: 26px; letter-spacing: 2px; color: #7b4fc4; text-decoration: none; padding: 6px 0">RDNT</a>
+<div style="display: flex; gap: 18px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase">
+<a class="ra-link" href="" style="padding: 12px 0">Scan</a>
+<a class="ra-link" href="..#rig" style="padding: 12px 0">All boxes</a>
+</div>
+</nav>
+</header>
+
+<main id="main">
+
+<div style="max-width: 640px; margin: 0 auto">
+<section style="padding: 22px 20px 0; display: flex; flex-direction: column; gap: 12px">
+<h1 style="margin: 0; font-family: 'Big Shoulders Stencil Display', sans-serif; font-weight: 900; font-size: 3rem; line-height: 0.9; color: #e6e8eb">SCAN / VERIFY</h1>
+<div id="ra-cam" style="position: relative; height: 240px; background: #1c1d21; border: 1px solid #2c2e34; overflow: hidden">
+<video id="ra-video" playsinline muted hidden style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video>
+<div aria-hidden="true" style="position: absolute; top: 34px; left: calc(50% - 84px); width: 32px; height: 32px; border-top: 4px solid #f2c230; border-left: 4px solid #f2c230"></div>
+<div aria-hidden="true" style="position: absolute; top: 34px; right: calc(50% - 84px); width: 32px; height: 32px; border-top: 4px solid #f2c230; border-right: 4px solid #f2c230"></div>
+<div aria-hidden="true" style="position: absolute; bottom: 34px; left: calc(50% - 84px); width: 32px; height: 32px; border-bottom: 4px solid #f2c230; border-left: 4px solid #f2c230"></div>
+<div aria-hidden="true" style="position: absolute; bottom: 34px; right: calc(50% - 84px); width: 32px; height: 32px; border-bottom: 4px solid #f2c230; border-right: 4px solid #f2c230"></div>
+<div class="ra-sweep" aria-hidden="true" style="position: absolute; left: calc(50% - 84px); right: calc(50% - 84px); height: 2px; background: #f2c230; opacity: 0.8"></div>
+<div id="ra-cam-msg" style="position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 11px; letter-spacing: 1px; color: #9a9ea6">Point at the plate under the spec plate</div>
+</div>
+<button id="ra-start" type="button" style="background: transparent; color: #e6e8eb; border: 2px solid #c9ccd1; padding: 12px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; cursor: pointer">Start camera</button>
+<div style="font-size: 11px; color: #7c808a">The camera stays on your phone. Nothing is uploaded. Your phone's own camera app reads the plates too.</div>
+</section>
+
+<section style="padding: 18px 20px 0; display: flex; flex-direction: column; gap: 8px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 11px; letter-spacing: 2px; color: #9a9ea6">OR TYPE A SERIAL / BOX ID
+<input id="ra-q" type="text" placeholder="RA-A218-001-26-0" autocomplete="off" autocapitalize="characters" spellcheck="false" style="background: #1c1d21; color: #e6e8eb; border: 1px solid #3a3d44; padding: 14px; font-size: 18px; letter-spacing: 1px; text-transform: uppercase"></label>
+</section>
+
+<section aria-live="polite" style="padding: 16px 20px 28px">
+<div id="ra-empty" style="border: 1px dashed #3a3d44; padding: 16px; color: #7c808a; font-size: 13px">Full serials are checked as you type. The last digit has to add up.</div>
+<div id="ra-format" hidden style="border: 1px solid #3a3d44; padding: 16px"><div style="font-weight: 600; color: #e6e8eb">Keep going…</div><div style="font-size: 12px; color: #9a9ea6">Serials look like RA-A218-001-26-0. Box IDs look like 218-01.</div></div>
+<div id="ra-check" hidden style="border: 2px solid #f2c230; padding: 16px"><div style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; font-size: 26px; line-height: 1; color: #f2c230">CHECK DIGIT SAYS NO</div><div style="font-size: 12px">Typo, or a counterfeit counterfeit. The last digit should be <b id="ra-expected"></b>.</div></div>
+<div id="ra-unknown" hidden style="border: 2px solid #c9ccd1; padding: 16px"><div style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; font-size: 26px; line-height: 1; color: #e6e8eb">VALID, BUT NOT OURS (YET)</div><div style="font-size: 12px">The serial adds up, but it's not in the production register.</div><a href="../found" style="font-size: 12px; color: #f2c230">Seen this box somewhere? Tell us →</a></div>
+<a id="ra-ok" hidden href="#" style="text-decoration: none; border: 2px solid #7b4fc4; background: #1c1d21; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 2px"><span style="color: #b798ee">✓ VERIFIED INAUTHENTIC</span><span style="color: #7c808a">№ <span id="ra-n"></span></span></div>
+<div id="ra-id" style="font-family: 'Big Shoulders Stencil Display', sans-serif; font-weight: 900; font-size: 44px; line-height: 1; color: #e6e8eb"></div>
+<div id="ra-meta" style="font-size: 12px; color: #9a9ea6"></div>
+<div style="margin-top: 8px; background: #f2c230; color: #121214; font-weight: 600; text-align: center; padding: 12px; text-transform: uppercase; letter-spacing: 1px">Open box page →</div>
+</a>
+</section>
+</div>
+<script type="application/json" id="ra-units">{"units":[{"href":"../b/218-01/","id":"218-01","model":"RDNT-218","n":"001","serial":"RA-A218-001-26-0"},{"href":"../b/218-02/","id":"218-02","model":"RDNT-218","n":"002","serial":"RA-A218-002-26-8"},{"href":"../b/218-03/","id":"218-03","model":"RDNT-218","n":"003","serial":"RA-A218-003-26-6"},{"href":"../b/218-04/","id":"218-04","model":"RDNT-218","n":"004","serial":"RA-A218-004-26-4"},{"href":"../b/mh2-01/","id":"MH2-01","model":"RDNT-MH2","n":"005","serial":"RA-AMH2-005-26-9"},{"href":"../b/mh2-02/","id":"MH2-02","model":"RDNT-MH2","n":"006","serial":"RA-AMH2-006-26-7"}]}</script>
+
+</main>
+
+<footer style="max-width: 640px; margin: 0 auto; padding: 18px 20px 28px; border-top: 1px solid #2c2e34; font-size: 12px; color: #7c808a; display: flex; flex-direction: column; gap: 4px">
+<div>Unlicensed reproduction. Fully licensed rodents.</div>
+<div>Found this box somewhere it shouldn't be? <a href="mailto:found@rodentacoustics.ca">found@rodentacoustics.ca</a></div>
+<div><a class="ra-link" href="../ear-care">Ear care</a> · <a class="ra-link" href="../privacy">Privacy</a> · <a class="ra-link" href="..">Rodent Acoustics</a></div>
+</footer>
+
+<script src="../static/scan.js"></script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rodent Acoustics — Tech sheet</title>
+<style>
+@font-face { font-family: "BS"; font-weight: 900; src: url("../public/static/fonts/BigShoulders-Black.woff2"); }
+@font-face { font-family: "BSS"; font-weight: 900; src: url("../public/static/fonts/BigShouldersStencil-Black.woff2"); }
+@font-face { font-family: "Plex"; font-weight: 400; src: url("../public/static/fonts/IBMPlexMono-Regular.woff2"); }
+@font-face { font-family: "Plex"; font-weight: 600; src: url("../public/static/fonts/IBMPlexMono-SemiBold.woff2"); }
+@page {
+  size: letter; margin: 0.75in 0.7in 0.8in;
+  @bottom-left { content: "Rodent Acoustics · Tech sheet · Rev A · 2026-10-08"; font: 8.5pt "Plex"; color: #555; }
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8.5pt "Plex"; color: #555; }
+}
+@page :first { margin-top: 0.55in; }
+html { font: 10pt/1.5 "Plex", monospace; color: #1b1c1f; }
+body { margin: 0; }
+h1, h2 { font-family: "BS"; font-weight: 900; text-transform: uppercase; line-height: 1; margin: 0; }
+h2 { font-size: 20pt; margin: 22pt 0 8pt; padding-top: 6pt; border-top: 2pt solid #1b1c1f; break-after: avoid; }
+h2 small { font-family: "Plex"; font-size: 8.5pt; font-weight: 400; letter-spacing: 1.5pt; color: #555; margin-left: 8pt; }
+p { margin: 0 0 6pt; }
+table { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt; break-inside: avoid; }
+th { text-align: left; font-weight: 400; font-size: 8pt; letter-spacing: 1pt; color: #555; text-transform: uppercase; padding: 4pt 6pt; border-bottom: 1pt solid #1b1c1f; }
+td { padding: 4.5pt 6pt; border-bottom: 0.75pt solid #b5b1a6; vertical-align: top; }
+td.num, th.num { text-align: right; }
+td.k { color: #555; width: 34%; }
+ul { margin: 0; padding-left: 14pt; }
+li { margin: 0 0 3pt; }
+.mast { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 4pt solid #1b1c1f; padding-bottom: 10pt; }
+.mark { font-family: "BSS"; font-size: 44pt; line-height: 0.85; color: #5e3a99; letter-spacing: 2pt; }
+.mast h1 { font-size: 32pt; }
+.mast .sub { font-size: 9pt; letter-spacing: 1.5pt; text-transform: uppercase; color: #555; margin-top: 4pt; }
+.hazard { height: 7pt; background: repeating-linear-gradient(-45deg, #f2c230 0, #f2c230 6pt, #1b1c1f 6pt, #1b1c1f 12pt); margin: 0 0 12pt; }
+.chain { display: flex; align-items: center; gap: 5pt; flex-wrap: wrap; margin: 4pt 0 8pt; }
+.chain span { border: 1pt solid #1b1c1f; padding: 4pt 8pt; }
+.chain i { font-style: normal; color: #5e3a99; }
+.cols { display: flex; gap: 18pt; }
+.cols > div { flex: 1; }
+.rule { border: 1.5pt solid #1b1c1f; padding: 8pt 10pt; margin: 6pt 0; break-inside: avoid; }
+.rule b { font-family: "BS"; font-size: 12pt; text-transform: uppercase; }
+.ph { color: #8a5a00; }
+.foot { margin-top: 16pt; font-size: 8.5pt; color: #555; }
+</style>
+</head>
+<body>
+
+<div class="mast">
+<div><h1>Tech sheet</h1><div class="sub">Rig specification for venues, promoters and visiting techs</div></div>
+<div class="mark">RDNT</div>
+</div>
+<div class="hazard"></div>
+
+<table>
+<tr><td class="k">System</td><td>Point-source stack, Series A clone cabinets, every box individually measured</td></tr>
+<tr><td class="k">Subs</td><td>4 × RDNT-218, Dual 18&#34; folded bass</td></tr>
+<tr><td class="k">Tops</td><td>2 × RDNT-MH2, Horn-loaded mid-high top</td></tr>
+<tr><td class="k">Processing</td><td>Midas MR18 → [DSP] · per-box presets</td></tr>
+<tr><td class="k">Amplification</td><td>[__] kW total</td></tr>
+<tr><td class="k">Crew</td><td>Always travels with its own tech. <b>No dry hire.</b></td></tr>
+<tr><td class="k">Booking</td><td>booking@rodentacoustics.ca</td></tr>
+<tr><td class="k">Box data</td><td>rodentacoustics.ca/b/&lt;box-id&gt;/ · every cabinet has a QR plate</td></tr>
+</table>
+
+<h2>Inventory &amp; serials<small>6 UNITS</small></h2>
+<table>
+<thead><tr><th>№</th><th>Serial</th><th>Box ID</th><th>Model</th><th>Rev</th><th class="num">Mass</th></tr></thead>
+<tbody>
+<tr><td>001</td><td><b>RA-A218-001-26-0</b></td><td>218-01</td><td>RDNT-218</td><td>A</td><td class="num">[__] kg</td></tr>
+<tr><td>002</td><td><b>RA-A218-002-26-8</b></td><td>218-02</td><td>RDNT-218</td><td>A</td><td class="num">[__] kg</td></tr>
+<tr><td>003</td><td><b>RA-A218-003-26-6</b></td><td>218-03</td><td>RDNT-218</td><td>A</td><td class="num">[__] kg</td></tr>
+<tr><td>004</td><td><b>RA-A218-004-26-4</b></td><td>218-04</td><td>RDNT-218</td><td>A</td><td class="num">[__] kg</td></tr>
+<tr><td>005</td><td><b>RA-AMH2-005-26-9</b></td><td>MH2-01</td><td>RDNT-MH2</td><td>A</td><td class="num">[__] kg</td></tr>
+<tr><td>006</td><td><b>RA-AMH2-006-26-7</b></td><td>MH2-02</td><td>RDNT-MH2</td><td>A</td><td class="num">[__] kg</td></tr>
+<tr><td>—</td><td>—</td><td>CASE 03</td><td>AMP RACK · DSP</td><td>—</td><td class="num">[__] kg</td></tr>
+</tbody>
+</table>
+<p style="font-size: 8.5pt; color: #555">Serial format: RA · series · model · production № · year · Luhn check digit. Verify at rodentacoustics.ca/scan/</p>
+
+<h2>Signal flow</h2>
+<div class="chain"><span>Decks</span><i>→</i><span>Midas MR18</span><i>→</i><span>[DSP] · per-box presets</span><i>→</i><span>Amp rack</span><i>→</i><span>Boxes</span></div>
+<ul>
+<li><b>DJ input:</b> balanced XLR or TRS from the master out, line level. RCA accepted with an adapter.</li>
+<li><b>Booth:</b> separate send with its own level control at the mixer position.</li>
+<li><b>Limiting:</b> system limiters are set from driver data and locked by our tech. Not touched on the night.</li>
+</ul>
+
+<h2>Power</h2>
+<table>
+<thead><tr><th>Load</th><th>Circuit</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Amp rack, subs</td><td><span class="ph">[__] A</span> @ 120 V, dedicated</td><td><span class="ph">[connector]</span></td></tr>
+<tr><td>Amp rack, tops</td><td><span class="ph">[__] A</span> @ 120 V, dedicated</td><td><span class="ph">[connector]</span></td></tr>
+<tr><td>DJ / booth</td><td>15 A @ 120 V</td><td>Shared with DJ gear only</td></tr>
+<tr><td><b>Total peak draw</b></td><td><b class="ph">[__] A</b></td><td>Measured, not nameplate</td></tr>
+</tbody>
+</table>
+<ul>
+<li>Audio runs on <b>dedicated circuits</b>: nothing from lighting, bars, fridges or fog machines.</li>
+<li>Generator: at least <span class="ph">[__] kVA</span>, inverter or AVR-regulated, with a confirmed ground. We run our own distro from a single feed.</li>
+</ul>
+
+<h2>Footprint &amp; access</h2>
+<table>
+<tr><td class="k">Stack footprint</td><td><span class="ph">[__] × [__] m</span> per stack (see stack configs at rodentacoustics.ca/stacks/)</td></tr>
+<tr><td class="k">Stack height</td><td><span class="ph">[__] m</span> including tops</td></tr>
+<tr><td class="k">Load-in path</td><td>Ground level or ramp, no stairs, max <span class="ph">[__] m</span> push</td></tr>
+<tr><td class="k">Load-in / out</td><td><span class="ph">[__] h</span> / <span class="ph">[__] h</span> including line check</td></tr>
+<tr><td class="k">Lifters</td><td>Two people for every lift. The 218s are not one-person boxes.</td></tr>
+</table>
+
+<h2>Stacking &amp; safety</h2>
+<div class="rule"><b>The tech's call is final.</b> Our tech can turn the system down, pause it or shut it off at any time for safety, crowd, weather or neighbour reasons.</div>
+<ul>
+<li>Subs on solid, level ground. Outdoors on ground pads, never straight onto soft soil.</li>
+<li>Stacks strapped together; tops only on subs, never above <span class="ph">[__] m</span>.</li>
+<li>Clear zone of <span class="ph">[__] m</span> in front of the subs, taped. Free earplugs at the amp rack.</li>
+<li>In rain the system is covered or shut down.</li>
+</ul>
+
+<div class="cols">
+<div>
+<h2>We bring</h2>
+<ul>
+<li>Full system, amps, DSP and all speaker cabling</li>
+<li>Power distro from a single feed</li>
+<li>Booth monitors</li>
+<li>One tech, load-in to load-out</li>
+<li>Measurement mic for a venue tune</li>
+</ul>
+</div>
+<div>
+<h2>You provide</h2>
+<ul>
+<li>Power as specified above</li>
+<li>Flat, dry, level spot per stack; cover for the amp rack</li>
+<li>DJ table or riser, weather-covered outdoors</li>
+<li>Two lifters for each load</li>
+<li>Vehicle access to the stack position</li>
+</ul>
+</div>
+</div>
+
+<h2>Terms in brief</h2>
+<ul>
+<li>The rig always travels with its own tech. No dry hire.</li>
+<li>A one-page agreement is signed for every booking: damage, loss, liability, sound limits.</li>
+<li>Normal wear is on us; attendee damage is on the event. Serials are photographed at load-in.</li>
+<li>Our insurance covers the rig; the event's covers the event. Certificates on request.</li>
+</ul>
+<p class="foot">Full terms: rodentacoustics.ca/terms/ · Ear care: rodentacoustics.ca/ear-care/ · Unlicensed reproductions. Fully licensed rodents.</p>
+
+</body>
+</html>
