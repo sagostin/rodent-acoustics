@@ -11,12 +11,13 @@ the API.
 
 ## Layout
 
-| Path       | What                                                        |
-| ---------- | ----------------------------------------------------------- |
-| `web/`     | Vue 3 + Vite + TypeScript SPA (vue-router, no SSR)          |
-| `api/`     | Go REST API (chi, GORM, Postgres) + embedded SPA + print SVG |
-| `initial/` | Original static site + print assets, kept as the reference  |
-| `docs/`    | Architecture, decisions log, serial spec, data model        |
+| Path          | What                                                              |
+| ------------- | ----------------------------------------------------------------- |
+| `web/`        | Vue 3 + Vite + TypeScript SPA (vue-router, no SSR)                |
+| `api/`        | Go REST API (chi, GORM, Postgres) + embedded SPA + print SVG      |
+| `initial/`    | Original static site + print assets, kept as the reference        |
+| `docs/`       | Architecture, decisions log, serial spec, data model              |
+| `other-apps/` | Supporting files for the hi.events / listmonk / n8n services         |
 
 ## Quick start
 
@@ -72,10 +73,13 @@ needs `DATABASE_URL` and `SESSION_SECRET` (see `.env.example`).
 ## Production deploy (Docker)
 
 `docker-compose.prod.yml` runs the whole stack — Caddy (automatic HTTPS)
-→ app container (built from the root `Dockerfile`) → Postgres — with
-backups via `scripts/backup.sh`. See
+→ app container (built from the root `Dockerfile`) → Postgres, plus the
+third-party apps hi.events (`events.`), listmonk (`newsletter.`) and n8n
+(`n8n.`) on their subdomains — with backups via `scripts/backup.sh`. See
 [docs/deployment.md](docs/deployment.md) for first deploy, upgrades,
-backups/restore, and secret rotation.
+backups/restore, and secret rotation. App-specific notes (the vendored
+hi.events clone and its own `.env`, listmonk/n8n first-run) live in
+[other-apps/README.md](other-apps/README.md).
 
 ## Status
 

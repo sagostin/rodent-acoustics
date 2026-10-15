@@ -8,7 +8,7 @@
 address = "0.0.0.0:9000"
 
 [db]
-host = "postgres"
+host = "appsdb"
 port = 5432
 user = "rodent_apps"
 database = "listmonk"

@@ -25,6 +25,13 @@ hidden models keep their `/m/<slug>` page but drop out of both lists.
 **Only `speaker` models can take units, serials and print plates** — the
 API rejects unit creation for other kinds.
 
+`other-apps/` holds the supporting files for the hi.events / listmonk /
+n8n services that run alongside the site in `docker-compose.prod.yml`
+(single compose project, subdomains `events.` / `newsletter.` / `n8n.`).
+hi.events is a gitignored upstream clone at `other-apps/hi.events/` with
+its own `docker/all-in-one/.env` for secrets — treat it as vendored
+infra; see `other-apps/README.md` before touching it.
+
 ## Commands
 
 ```sh
@@ -44,14 +51,11 @@ docker compose up -d         # local dev Postgres :5432 (db only, by design)
 # production build (web → embed → single binary at api/bin/server)
 ./scripts/build.sh
 
-# production stack (db + app + Caddy; see docs/deployment.md)
+# production stack (db + app + Caddy + hi.events/listmonk/n8n; see docs/deployment.md)
+# first time only: clone hi.events + its .env, then listmonk --install — see docs
+git clone https://github.com/HiEventsDev/hi.events.git other-apps/hi.events
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
-./scripts/backup.sh          # pg_dump + uploads tar → backups/<ts>/
-
-# other-apps stack (hi.events / listmonk / n8n; see other-apps/README.md)
-docker network create proxy  # one-time; shared with the prod Caddy
-cd other-apps && docker compose --env-file .env up -d
-./other-apps/backup.sh       # dumps all 3 app DBs + volumes
+./scripts/backup.sh          # dumps site + all 3 app DBs, tars volumes
 ```
 
 ## Hard rules

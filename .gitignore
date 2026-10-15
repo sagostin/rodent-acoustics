@@ -11,8 +11,10 @@ api/server
 .env.prod
 uploads/
 backups/
-other-apps/.env
-other-apps/backups/
+
+# hi.events upstream clone (build context for the prod stack; contains
+# its own docker/all-in-one/.env with secrets). See docs/deployment.md.
+other-apps/hi.events/
 
 # Embedded SPA build output (a placeholder index.html stays committed so
 # plain `go build ./...` works before scripts/build.sh has run)
