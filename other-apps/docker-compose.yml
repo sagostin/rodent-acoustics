@@ -1,0 +1,83 @@
+# Third-party apps for rodentacoustics.ca — listmonk (newsletter.) and
+# n8n (n8n.) plus their shared Postgres. Included by the repo-root
+# docker-compose.yml (`include:`), so everything shares one project, the
+# `internal` network and the root .env — never run this file standalone.
+#
+# hi.events (events.) runs on its own node via upstream's quick-start and
+# is deliberately NOT part of this stack. See other-apps/README.md.
+#
+# First boot of listmonk (from the repo root, before the first full up):
+#   docker compose up -d appsdb
+#   docker compose run --rm listmonk ./listmonk --install --yes
+
+services:
+  # Shared Postgres for the apps — databases listmonk and n8n are created
+  # by postgres-init/ on first boot.
+  appsdb:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: rodent_apps
+      POSTGRES_PASSWORD: ${APPS_POSTGRES_PASSWORD:?set APPS_POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: postgres
+    volumes:
+      - apps_pgdata:/var/lib/postgresql/data
+      # Relative paths in an included file resolve against THIS directory.
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rodent_apps"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # listmonk — https://listmonk.app. Listens on :9000 in-container.
+  # Root URL, SMTP servers and admin users are managed in its Settings UI.
+  listmonk:
+    image: listmonk/listmonk:latest
+    command: ["./listmonk"]
+    environment:
+      TZ: ${TZ:-UTC}
+      # DB password stays out of the committed config.toml
+      LISTMONK_db__password: ${APPS_POSTGRES_PASSWORD}
+    volumes:
+      - ./listmonk/config.toml:/listmonk/config.toml:ro
+      - listmonk_uploads:/listmonk/uploads
+    networks:
+      - internal
+    depends_on:
+      appsdb:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # n8n — https://n8n.io. Admin console + public webhooks on :5678.
+  n8n:
+    image: n8nio/n8n:latest
+    environment:
+      N8N_HOST: n8n.${DOMAIN}
+      N8N_PROTOCOL: https
+      N8N_PORT: "5678"
+      WEBHOOK_URL: https://n8n.${DOMAIN}/
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?set N8N_ENCRYPTION_KEY in .env (openssl rand -hex 32)}
+      GENERIC_TIMEZONE: ${TZ:-UTC}
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: appsdb
+      DB_POSTGRESDB_PORT: "5432"
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: rodent_apps
+      DB_POSTGRESDB_PASSWORD: ${APPS_POSTGRES_PASSWORD}
+      # Single main instance is fine at this scale; prune old executions
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "336" # hours (14 days)
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - internal
+    depends_on:
+      appsdb:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  internal:

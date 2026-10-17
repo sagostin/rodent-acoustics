@@ -8,7 +8,6 @@ uploads
 backups
 *.env
 .env
-.env.prod
 initial
 docs
 *.md

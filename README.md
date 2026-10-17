@@ -17,16 +17,18 @@ the API.
 | `api/`        | Go REST API (chi, GORM, Postgres) + embedded SPA + print SVG      |
 | `initial/`    | Original static site + print assets, kept as the reference        |
 | `docs/`       | Architecture, decisions log, serial spec, data model              |
-| `other-apps/` | Supporting files for the hi.events / listmonk / n8n services         |
+| `other-apps/` | Supporting files for the listmonk / n8n services                    |
 
 ## Quick start
 
 ```sh
+# One .env at the repo root serves compose AND the dev API
+cp .env.example .env
+
 # Postgres (local dev)
-docker compose up -d
+docker compose up -d db
 
 # API  →  http://localhost:8080
-cp .env.example api/.env
 cd api && go run ./cmd/server
 
 # Web  →  http://localhost:5173
@@ -72,13 +74,15 @@ needs `DATABASE_URL` and `SESSION_SECRET` (see `.env.example`).
 
 ## Production deploy (Docker)
 
-`docker-compose.prod.yml` runs the whole stack — Caddy (automatic HTTPS)
-→ app container (built from the root `Dockerfile`) → Postgres, plus the
-third-party apps hi.events (`events.`), listmonk (`newsletter.`) and n8n
-(`n8n.`) on their subdomains — with backups via `scripts/backup.sh`. See
+The root `docker-compose.yml` runs the whole stack — Caddy (automatic
+HTTPS) → app container (built from the root `Dockerfile`) → Postgres,
+plus the third-party apps listmonk (`newsletter.`) and n8n (`n8n.`) on
+their subdomains (included from `other-apps/docker-compose.yml`) — with
+a single `.env` and backups via `scripts/backup.sh`. hi.events
+(`events.`) runs on its own node. See
 [docs/deployment.md](docs/deployment.md) for first deploy, upgrades,
-backups/restore, and secret rotation. App-specific notes (the vendored
-hi.events clone and its own `.env`, listmonk/n8n first-run) live in
+backups/restore, and secret rotation. App-specific notes
+(listmonk/n8n first-run) live in
 [other-apps/README.md](other-apps/README.md).
 
 ## Status

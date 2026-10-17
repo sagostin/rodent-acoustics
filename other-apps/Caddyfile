@@ -1,27 +1,18 @@
-# other-apps subdomains for rodentacoustics.ca — hi.events, listmonk, n8n.
+# other-apps subdomains for rodentacoustics.ca — listmonk and n8n.
 #
 # Mounted into the main Caddy at /etc/caddy/apps.d/01-apps.caddy by
-# docker-compose.prod.yml and imported by the repo-root Caddyfile via
+# docker-compose.yml and imported by the repo-root Caddyfile via
 # `import /etc/caddy/apps.d/*.caddy`. All containers live on the same
-# internal network in the single prod compose project.
+# internal network in the single compose project.
+#
+# hi.events (events.) runs on a separate node and is NOT served here.
 #
 # Deliberately also valid as a STANDALONE Caddyfile: if the apps ever
 # move to a dedicated box, a Caddy there can use this file as its whole
 # config (see other-apps/README.md → "If the apps ever outgrow this box").
 #
-# DOMAIN comes from .env.prod (e.g. DOMAIN=rodentacoustics.ca). DNS
-# A/AAAA records for the three subdomains must point at the serving box.
-
-events.{$DOMAIN} {
-	encode zstd gzip
-	reverse_proxy hievents:80
-
-	header {
-		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin-when-cross-origin
-		-Server
-	}
-}
+# DOMAIN comes from .env (e.g. DOMAIN=rodentacoustics.ca). DNS A/AAAA
+# records for the two subdomains must point at the serving box.
 
 newsletter.{$DOMAIN} {
 	encode zstd gzip

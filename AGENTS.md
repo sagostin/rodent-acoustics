@@ -25,12 +25,11 @@ hidden models keep their `/m/<slug>` page but drop out of both lists.
 **Only `speaker` models can take units, serials and print plates** — the
 API rejects unit creation for other kinds.
 
-`other-apps/` holds the supporting files for the hi.events / listmonk /
-n8n services that run alongside the site in `docker-compose.prod.yml`
-(single compose project, subdomains `events.` / `newsletter.` / `n8n.`).
-hi.events is a gitignored upstream clone at `other-apps/hi.events/` with
-its own `docker/all-in-one/.env` for secrets — treat it as vendored
-infra; see `other-apps/README.md` before touching it.
+`other-apps/` holds the supporting files for the listmonk / n8n services
+that run alongside the site in the single root `docker-compose.yml`
+(included from `other-apps/docker-compose.yml`, subdomains `newsletter.`
+/ `n8n.`). hi.events (`events.`) runs on its own node via upstream's
+quick-start and is not part of this stack — see `other-apps/README.md`.
 
 ## Commands
 
@@ -41,21 +40,21 @@ cd web && npm run build      # type-check + build
 cd web && npm run test       # vitest
 
 # api
-cd api && go run ./cmd/server    # :8080, needs DATABASE_URL (see .env.example)
+cd api && go run ./cmd/server    # :8080, reads ../.env (see .env.example)
 cd api && go test ./...
 cd api && go build ./...
 
 # infra
-docker compose up -d         # local dev Postgres :5432 (db only, by design)
+docker compose up -d db      # local dev Postgres :5432 (db only, by design)
 
 # production build (web → embed → single binary at api/bin/server)
 ./scripts/build.sh
 
-# production stack (db + app + Caddy + hi.events/listmonk/n8n; see docs/deployment.md)
-# first time only: clone hi.events + its .env, then listmonk --install — see docs
-git clone https://github.com/HiEventsDev/hi.events.git other-apps/hi.events
-docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
-./scripts/backup.sh          # dumps site + all 3 app DBs, tars volumes
+# production stack (db + app + Caddy + listmonk/n8n; see docs/deployment.md)
+# one compose file, one .env — first time only: cp .env.example .env,
+# fill it in, then listmonk --install — see docs
+docker compose up -d --build
+./scripts/backup.sh          # dumps site + both app DBs, tars volumes
 ```
 
 ## Hard rules

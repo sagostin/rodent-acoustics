@@ -24,7 +24,9 @@ func env(key, fallback string) string {
 }
 
 func main() {
-	_ = godotenv.Load() // .env is optional; real env wins
+	// .env is optional; real env wins. Dev keeps one root .env that both
+	// compose and the API read (godotenv: first file wins on duplicates).
+	_ = godotenv.Load(".env", "../.env")
 
 	dsn := env("DATABASE_URL", "postgres://rodent:rodent@localhost:5432/rodent_acoustics?sslmode=disable")
 	addr := env("LISTEN_ADDR", ":8080")

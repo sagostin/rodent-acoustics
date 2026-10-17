@@ -19,7 +19,7 @@ phased build plan.
 | Typed per-resource     | Each editable collection gets a GORM model + admin CRUD: Stack, ServiceInterval. | SiteContent is for one-off scalar text; typed models for rows that share a shape. |
 | Calendar dates        | Stored as `YYYY-MM-DD` strings          | `Booking.Date` and `ServiceEntry.Date` are strings, never `timestamptz` — a stored UTC midnight shifts the displayed date by a day. |
 | Add-money units       | Integer cents (`cost_cents`); hours decimal; months `"2026-03"` | Avoid float drift, sortability, and time-zone drift all at once. |
-| Third-party apps      | hi.events, listmonk, n8n as services in the single prod compose; subdomain blocks in `other-apps/Caddyfile` imported via `apps.d/` | One Caddy, one internal network. hi.events is a gitignored upstream clone built from its `Dockerfile.all-in-one` with its own `.env` (upstream quick-start, vendored). See `other-apps/README.md`. |
+| Third-party apps      | listmonk, n8n as services in the single root compose (included from `other-apps/docker-compose.yml`); subdomain blocks in `other-apps/Caddyfile` imported via `apps.d/` | One Caddy, one internal network, one `.env`. hi.events (`events.`) runs on its own node via upstream's quick-start — not part of this stack. See `other-apps/README.md`. |
 
 ## Review of the original site (`initial/`)
 
