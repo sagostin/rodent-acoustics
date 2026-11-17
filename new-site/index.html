@@ -77,21 +77,13 @@
   .call ul{list-style:none;padding:0;margin:8px auto 0;max-width:560px;text-align:left}
   .call li::before{content:"\25B8  ";color:var(--hot)}
 
-  /* rig table */
-  table{width:100%;border-collapse:separate;border-spacing:2px;font-size:20px}
-  th,td{padding:4px 8px;text-align:left;vertical-align:top}
-  th{background:#2a2a33;color:var(--acid);font-family:"Silkscreen",monospace;font-size:13px;letter-spacing:1px;border:2px outset #555}
-  td{background:#16161b;border:1px solid #2c2c35}
-  tr.sect td{background:#000;color:var(--hot);font-family:"Silkscreen",monospace;font-size:13px;letter-spacing:2px;border:none;padding-top:10px}
-  tbody tr:not(.sect):hover td{background:#1f2a12}
-  .qty{text-align:center;color:var(--warn)}
-  .st{font-family:"Silkscreen",monospace;font-size:11px;padding:1px 5px;white-space:nowrap}
-  .live{background:var(--acid);color:#000}
-  .inc{background:var(--cyan);color:#000}
-  .wip{background:var(--warn);color:#000}
-  .plan{background:#444;color:#ccc}
-  .legend{color:var(--dim);font-size:18px;margin-top:8px}
-  .legend .st{margin:0 4px 0 10px}
+  /* rig capacity */
+  .capacity{
+    margin:12px 0 8px;
+    font-family:"Silkscreen",monospace; font-weight:700;
+    font-size:clamp(18px,5vw,30px); line-height:1.25;
+    color:var(--warn);
+  }
 
   .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   .cols .box{margin:0}
@@ -110,7 +102,6 @@
     .cols{grid-template-columns:1fr}
     .hdr{grid-template-columns:1fr;text-align:center}
     .rat{margin:0 auto}
-    td,th{font-size:17px}
   }
   @media (prefers-reduced-motion:reduce){
     .ticker span,.blink{animation:none}
@@ -176,61 +167,11 @@
 
   <!-- RIG -->
   <div class="box">
-    <h2>&#128266; THE RIG // SPEC SHEET</h2>
+    <h2>&#128266; THE RIG // ROUGH CAPACITY</h2>
     <p style="margin-top:0">Point-source rig built for tekno, dub, dnb and hard dance. It's mostly DIY, and it keeps growing.</p>
-    <table>
-      <thead>
-        <tr><th>Gear</th><th>What</th><th>Qty</th><th>Status</th></tr>
-      </thead>
-      <tbody>
-        <tr class="sect"><td colspan="4">&gt;&gt; MAINS</td></tr>
-        <tr><td>Sanway R2</td><td>3-way horn-loaded tops (F1 Res2 style)</td><td class="qty">2</td><td><span class="st inc">INCOMING</span></td></tr>
-        <tr><td>Alto tops</td><td>interim mains</td><td class="qty">2</td><td><span class="st live">ONLINE</span></td></tr>
-        <tr><td>JMOD 2.0</td><td>DIY multiple-entry-horn (MEH) tops</td><td class="qty">&mdash;</td><td><span class="st plan">PLANNED</span></td></tr>
-
-        <tr class="sect"><td colspan="4">&gt;&gt; SUBS / KICK</td></tr>
-        <tr><td>Sanway F218 MkII</td><td>dual 18" bass bins</td><td class="qty">4</td><td><span class="st inc">INCOMING</span></td></tr>
-        <tr><td>Alto TS18S</td><td>18" powered sub, 2500W peak</td><td class="qty">1</td><td><span class="st live">ONLINE</span></td></tr>
-        <tr><td>Alto TX12S</td><td>12" powered sub</td><td class="qty">1</td><td><span class="st live">ONLINE</span></td></tr>
-        <tr><td>Tapped horns</td><td>DIY sub extension</td><td class="qty">&mdash;</td><td><span class="st plan">PLANNED</span></td></tr>
-
-        <tr class="sect"><td colspan="4">&gt;&gt; DECKS</td></tr>
-        <tr><td>Pioneer DDJ-FLX10</td><td>house controller. available, but please bring your own gear if you can</td><td class="qty">1</td><td><span class="st live">ONLINE</span></td></tr>
-        <tr><td>CDJs</td><td>someday. donations go to the CDJ fund lol</td><td class="qty">&mdash;</td><td><span class="st plan">PLANNED</span></td></tr>
-
-        <tr class="sect"><td colspan="4">&gt;&gt; MONITORS</td></tr>
-        <tr><td>Booth monitors</td><td>varies by night: leased, brought by the artist, or lent by the community</td><td class="qty">&mdash;</td><td><span class="st live">ONLINE</span></td></tr>
-        <tr><td>Solana</td><td>DIY booth monitors, 3D-printed waveguides</td><td class="qty">2</td><td><span class="st plan">PLANNED</span></td></tr>
-
-        <tr class="sect"><td colspan="4">&gt;&gt; CONTROL + AMPS</td></tr>
-        <tr><td>Midas MR18</td><td>mixer / DSP / crossover hub</td><td class="qty">1</td><td><span class="st live">ONLINE</span></td></tr>
-        <tr><td>Behringer NX / QSC PLX</td><td>amp racks (NX3000D, NX6000D, PLX)</td><td class="qty">&mdash;</td><td><span class="st wip">BUILDING</span></td></tr>
-
-        <tr class="sect"><td colspan="4">&gt;&gt; POWER (OFF-GRID)</td></tr>
-        <tr><td>Honda generator</td><td>~1200W inverter gen, booth / lights / small setups</td><td class="qty">1</td><td><span class="st live">ONLINE</span></td></tr>
-        <tr><td>Big generator</td><td>~6500&ndash;7500W, runs the full rig</td><td class="qty">1</td><td><span class="st live">ONLINE</span></td></tr>
-
-        <tr class="sect"><td colspan="4">&gt;&gt; LIGHTS + ATMOS</td></tr>
-        <tr><td>DMX laser</td><td>Art-Net / DMX controlled</td><td class="qty">1</td><td><span class="st live">ONLINE</span></td></tr>
-        <tr><td>1200W fogger</td><td>DMX / Art-Net via homebrew RF bridge (Go + CC1101)</td><td class="qty">1</td><td><span class="st live">ONLINE</span></td></tr>
-        <tr><td>Projection mapping</td><td>live visuals (works, still tinkering)</td><td class="qty">&mdash;</td><td><span class="st live">ONLINE</span></td></tr>
-        <tr><td>Projectors</td><td>3000 lumen, for mapping + visuals</td><td class="qty">2</td><td><span class="st live">ONLINE</span></td></tr>
-        <tr><td>PAR lights</td><td>DMX wash / colour</td><td class="qty">&mdash;</td><td><span class="st plan">PLANNED</span></td></tr>
-        <tr><td>ILDA lasers</td><td>full scanning lasers</td><td class="qty">&mdash;</td><td><span class="st plan">PLANNED</span></td></tr>
-
-        <tr class="sect"><td colspan="4">&gt;&gt; NETWORK + MISC</td></tr>
-        <tr><td>Show network</td><td>EdgeRouter, PoE switches, UniFi AP (Art-Net / control LAN)</td><td class="qty">&mdash;</td><td><span class="st live">ONLINE</span></td></tr>
-        <tr><td>IP cameras</td><td>Wi-Fi cams for recording / streaming sets</td><td class="qty">4</td><td><span class="st live">ONLINE</span></td></tr>
-        <tr><td>Signal cabling</td><td>XLR / DMX runs, Cat5e/Cat6, ethernet adapters</td><td class="qty">lots</td><td><span class="st live">ONLINE</span></td></tr>
-        <tr><td>Power distro</td><td>power cables + extension cords</td><td class="qty">lots</td><td><span class="st live">ONLINE</span></td></tr>
-      </tbody>
-    </table>
-    <div class="legend">key:
-      <span class="st live">ONLINE</span>
-      <span class="st inc">INCOMING</span>
-      <span class="st wip">BUILDING</span>
-      <span class="st plan">PLANNED</span>
-    </div>
+    <p class="capacity">ROUGH CROWD SIZE: ~50&ndash;150 PEOPLE</p>
+    <p>A rough guide for the current setup, not a hard limit. The room or outdoor site, layout, available power and desired volume all change the answer.</p>
+    <p style="margin-bottom:0">Planning something? <a href="tel:+17787199887">Call the infoline</a> with your date, rough crowd and indoor/outdoor location. We'll figure out what fits.</p>
   </div>
 
   <div class="cols">
