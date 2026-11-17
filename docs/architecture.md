@@ -17,6 +17,9 @@
 ```text
 new-site/
 ├── index.html
+├── icon.svg
+├── favicon.ico
+├── apple-touch-icon.png
 ├── rdnt88x31.png
 └── fonts/
     ├── VT323-Regular.ttf
@@ -33,17 +36,17 @@ Caddyfile               static site + legacy redirects + app imports
 docker-compose.yml      Caddy and supporting apps only
 ```
 
-The page has no runtime third-party asset dependencies. Fonts and the button
-image are local; its wallpaper and header illustration are inline SVG. The
-visitor counter is deliberately static, and the webring links are placeholders
-in the supplied design rather than routed pages.
+The page has no runtime third-party asset dependencies. Fonts, favicons,
+and the button image are local; its wallpaper and header illustration are inline
+SVG. The visitor counter is deliberately static, and the webring links are
+placeholders in the supplied design rather than routed pages.
 
 ## Request routing
 
 | Request | Result |
 | --- | --- |
 | `/`, `/index.html` | Static `new-site/index.html` |
-| `/rdnt88x31.png`, `/fonts/*` | Static files with correct Caddy content types |
+| `/icon.svg`, `/favicon.ico`, `/apple-touch-icon.png`, `/rdnt88x31.png`, `/fonts/*` | Static files with correct Caddy content types |
 | Legacy browser route | `301` redirect to `/` |
 | Removed `/api/*` endpoint | 404 |
 | Unknown file/path | 404; no SPA fallback |

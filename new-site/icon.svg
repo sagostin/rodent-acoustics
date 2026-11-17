@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <title>Rodent Acoustics pixel rat</title>
+  <rect width="16" height="16" fill="#121214"/>
+  <g shape-rendering="crispEdges">
+    <path fill="#ffd400" d="M8 2h3v1h2v4h-2v1H7V4h1z"/>
+    <path fill="#ff2bd6" d="M9 3h2v1h1v2h-1v1H9V6H8V4h1z"/>
+    <path fill="#ffd400" d="M5 5h4v1h3v1h2v5h-1v1h-2v1H5v-1H3v-1H2V9h2V7h1z"/>
+    <path fill="#ff2bd6" d="M1 9h2v2H1z"/>
+    <path fill="#121214" d="M5 7h1v1H5z"/>
+    <path fill="#00f0ff" d="M0 8h1v1H0zM0 12h1v1H0z"/>
+  </g>
+</svg>
