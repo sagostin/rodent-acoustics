@@ -1,99 +1,61 @@
 # Rodent Acoustics
 
-Subterranean acoustic communication. A tekno sound system in Kelowna, BC —
-clone cabinets, measured one by one, presets published.
+Subterranean acoustic communication. A DIY tekno sound system in the
+Okanagan, BC.
 
-This repo contains rodentacoustics.ca: a **Vue 3 SPA** frontend with a
-**Go API backend** (GORM + Postgres) and a single-admin **portal** for
-bookings, units, service, fund, log, stacks, site content, and print
-plates. The QR plates riveted to the cabinets are generated on demand by
-the API.
+rodentacoustics.ca is now a hand-written static site. There is no frontend
+build step, public API, site database, or admin portal in the active stack.
+Caddy serves the files in `new-site/` directly.
 
 ## Layout
 
-| Path          | What                                                              |
-| ------------- | ----------------------------------------------------------------- |
-| `web/`        | Vue 3 + Vite + TypeScript SPA (vue-router, no SSR)                |
-| `api/`        | Go REST API (chi, GORM, Postgres) + embedded SPA + print SVG      |
-| `initial/`    | Original static site + print assets, kept as the reference        |
-| `docs/`       | Architecture, decisions log, serial spec, data model              |
-| `other-apps/` | Supporting files for the listmonk / n8n services                    |
+| Path | What |
+| --- | --- |
+| `new-site/` | Active static site: HTML, image, and self-hosted fonts |
+| `old-site/` | Archived Vue 3 + Go/Postgres application and its original docs; not deployed |
+| `initial/` | Original static site and print assets; frozen reference |
+| `docs/` | Active architecture and deployment documentation |
+| `other-apps/` | Supporting files for listmonk and n8n |
+| `scripts/` | Supporting-app backup script |
 
-## Quick start
+## Local preview
 
 ```sh
-# One .env at the repo root serves compose AND the dev API
+python3 -m http.server 8000 --directory new-site
+```
+
+Open http://localhost:8000. Editing `new-site/index.html` needs no build.
+
+## Production
+
+One Compose project runs Caddy for the static site and the existing
+listmonk/n8n services on their subdomains:
+
+```sh
 cp .env.example .env
-
-# Postgres (local dev)
-docker compose up -d db
-
-# API  →  http://localhost:8080
-cd api && go run ./cmd/server
-
-# Web  →  http://localhost:5173
-cd web && npm install && npm run dev
-
-# Sign in to the admin portal at http://localhost:5173/admin/login
-# (default: admin@rodentacoustics.ca / change-me)
+# Fill in DOMAIN, APPS_POSTGRES_PASSWORD, and N8N_ENCRYPTION_KEY.
+docker compose up -d
 ```
 
-## Hard constraint: URLs are frozen
+For a fresh listmonk installation and the one-time cutover from the legacy
+application, see [docs/deployment.md](docs/deployment.md).
 
-The QR plates riveted to the physical cabinets point at `/b/<box-id>`.
-Every route the static site served must keep working. The new routes
-added in Phase 3 (`/log`, `/log/:slug`, `/admin/*`) are **additive only**.
-See [docs/architecture.md](docs/architecture.md) for the full URL
-contract.
+## Legacy URLs
 
-## Print plates
+The Vue/Go site, API, admin portal, and unit-detail pages are retired. The
+old browser routes permanently redirect to `/`, including physical QR links
+under `/b/<box-id>` and certificates under `/coi/*`. Removed API endpoints
+and unknown files return 404. The complete routing contract is in
+[docs/architecture.md](docs/architecture.md).
 
-`api/internal/printgen` generates per-unit QR plates, spec plates, and
-box stencils from the live database and serves the shared
-`rdnt-*` / `case-03-*` / `handle-with-cheeks-*` / `this-side-up-*`
-stencils verbatim from `initial/print/`. The admin Units page links to
-every plate; the all-plates sheet composes the whole rig in one SVG.
+## Assets and backups
 
-## File uploads
-
-`/admin/files` handles uploads. PDFs (the agreement), kit zips, logo
-SVGs/PNGs, rig photos — anything the operator wants on the public site
-gets dropped here. The page returns a URL; paste it into a SiteContent
-key (`kit.zipUrl`, `terms.agreementPdfUrl`, `kit.svgShortDarkUrl`, …) and
-the corresponding button or link activates. Files land in `uploads/`
-inside the working directory.
-
-## Production build
+All fonts are self-hosted under `new-site/fonts/`; their SIL Open Font
+Licenses are included. The active backup script covers only the listmonk/n8n
+databases and volumes:
 
 ```sh
-./scripts/build.sh   # builds the SPA, embeds it, outputs api/bin/server
+./scripts/backup.sh
 ```
 
-The binary serves the SPA, the API, and the print assets on one port; it
-needs `DATABASE_URL` and `SESSION_SECRET` (see `.env.example`).
-
-## Production deploy (Docker)
-
-The root `docker-compose.yml` runs the whole stack — Caddy (automatic
-HTTPS) → app container (built from the root `Dockerfile`) → Postgres,
-plus the third-party apps listmonk (`newsletter.`) and n8n (`n8n.`) on
-their subdomains (included from `other-apps/docker-compose.yml`) — with
-a single `.env` and backups via `scripts/backup.sh`. hi.events
-(`events.`) runs on its own node. See
-[docs/deployment.md](docs/deployment.md) for first deploy, upgrades,
-backups/restore, and secret rotation. App-specific notes
-(listmonk/n8n first-run) live in
-[other-apps/README.md](other-apps/README.md).
-
-## Status
-
-Phases 0–3 done: the static site is fully ported, the API is live, the
-admin portal covers every page the operator needs to update without
-touching code, and **no `[__]` placeholders are rendered on the public
-site**. Every value is either a typed model field, a JSONB cell, a
-`SiteContent` key the admin can edit, an uploaded file (admin uploads
-at `/admin/files`), or a real seed default. Empty values (kit URLs,
-crew next-session date) hide the affected UI or show an honest
-"coming soon" / "no session scheduled" state. Phase 4 (measurement
-curves, open data downloads) is deferred — see
-[docs/architecture.md](docs/architecture.md#phase-4--deferred-documented-not-scheduled).
+See [other-apps/README.md](other-apps/README.md) for app-specific operations.

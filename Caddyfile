@@ -1,13 +1,24 @@
-# Caddy reverse proxy for rodentacoustics.ca — automatic HTTPS.
+# Static rodentacoustics.ca — automatic HTTPS.
 # DOMAIN is passed in from .env (e.g. DOMAIN=rodentacoustics.ca).
 
 {$DOMAIN} {
 	encode zstd gzip
-	reverse_proxy app:8080
+
+	# The retired Vue/Go application lived at these URLs. Physical QR plates
+	# still target /b/*, so redirect every legacy browser route to the homepage.
+	@legacy {
+		path /scan /scan/* /b /b/* /coi /coi/* /m /m/* /stacks /stacks/*
+		path /fund /fund/* /service /service/* /method /method/* /about /about/*
+		path /kit /kit/* /faq /faq/* /terms /terms/* /privacy /privacy/*
+		path /ear-care /ear-care/* /crew /crew/* /found /found/*
+		path /log /log/* /admin /admin/*
+	}
+	redir @legacy / permanent
+
+	root * /srv/new-site
+	file_server
 
 	header {
-		# The SPA is same-origin with the API; nothing here needs framing
-		# or cross-origin access.
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		-Server

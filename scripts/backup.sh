@@ -1,6 +1,6 @@
 #!/bin/sh
-# Back up the production stack: Postgres dumps (site + the two apps'
-# databases) plus the uploads/, listmonk and n8n volumes.
+# Back up the supporting apps: the listmonk and n8n database dumps plus
+# the listmonk uploads and n8n data volumes.
 #
 #   ./scripts/backup.sh
 #
@@ -15,19 +15,10 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 OUT="backups/$STAMP"
 mkdir -p "$OUT"
 
-echo "→ dumping site database…"
-$COMPOSE exec -T db pg_dump -U rodent -Fc rodent_acoustics > "$OUT/rodent_acoustics.dump"
-
 echo "→ dumping apps databases…"
 for db in listmonk n8n; do
   $COMPOSE exec -T appsdb pg_dump -U rodent_apps -Fc "$db" > "$OUT/$db.dump"
 done
-
-echo "→ archiving uploads…"
-docker run --rm \
-  -v rodent-acoustics_uploads:/uploads:ro \
-  -v "$PWD/$OUT":/out \
-  alpine:3.21 tar czf /out/uploads.tar.gz -C /uploads .
 
 echo "→ archiving listmonk uploads…"
 docker run --rm \

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Subterranean acoustic communication">
+<meta name="theme-color" content="#121214">
+<title>Rodent Acoustics :: RDNT</title>
+<style>
+  @font-face{font-family:"VT323";src:url("fonts/VT323-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+  @font-face{font-family:"Silkscreen";src:url("fonts/Silkscreen-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+  @font-face{font-family:"Silkscreen";src:url("fonts/Silkscreen-Bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
+  :root{
+    --bg:#121214; --panel:#0b0b0d; --ink:#d8ffd0; --dim:#7f9a79;
+    --acid:#b6ff00; --hot:#ff2bd6; --cyan:#00f0ff; --warn:#ffd400; --red:#ff3b3b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background-color:var(--bg);
+    /* tiled rat-and-speaker wallpaper */
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='none' stroke='%23b6ff00' stroke-opacity='.06' stroke-width='2'%3E%3Ccircle cx='30' cy='30' r='14'/%3E%3Ccircle cx='30' cy='30' r='6'/%3E%3Ccircle cx='30' cy='30' r='22'/%3E%3C/g%3E%3Cg fill='%23ff2bd6' fill-opacity='.07'%3E%3Cellipse cx='88' cy='90' rx='14' ry='8'/%3E%3Ccircle cx='76' cy='86' r='4'/%3E%3Ccircle cx='100' cy='88' r='2'/%3E%3Cpath d='M101 92 q12 6 6 14' stroke='%23ff2bd6' stroke-opacity='.07' stroke-width='2' fill='none'/%3E%3C/g%3E%3C/svg%3E");
+    color:var(--ink);
+    font-family:"VT323", ui-monospace, "Courier New", monospace;
+    font-size:21px; line-height:1.25;
+    cursor:crosshair;
+  }
+  a{color:var(--cyan)} a:visited{color:var(--hot)} a:hover{background:var(--acid);color:#000}
+  .wrap{max-width:900px;margin:0 auto;padding:18px 12px 40px}
+  .box{
+    background:var(--panel);
+    border:3px ridge #4b4b55;
+    padding:14px 16px; margin:16px 0;
+    box-shadow:6px 6px 0 #000;
+  }
+  .box > h2{
+    margin:-14px -16px 12px; padding:4px 10px;
+    font-family:"Silkscreen",monospace; font-size:15px; letter-spacing:1px;
+    background:linear-gradient(90deg,#2a0030,#003a3f); color:var(--acid);
+    border-bottom:2px solid #000;
+  }
+  h1{
+    font-family:"Silkscreen",monospace; font-weight:700;
+    font-size:clamp(34px,8vw,68px); line-height:.95; margin:6px 0 0;
+    color:var(--acid);
+    text-shadow:3px 3px 0 var(--hot), -2px -2px 0 var(--cyan);
+    letter-spacing:2px;
+  }
+  .tag{color:var(--dim);font-size:24px;margin:6px 0 0}
+  .hdr{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+  .rat{display:block}
+  .ticker{
+    overflow:hidden;white-space:nowrap;border:2px inset #333;background:#000;
+    color:var(--warn);padding:3px 0;font-size:22px
+  }
+  .ticker span{display:inline-block;padding-left:100%;animation:scroll 28s linear infinite}
+  @keyframes scroll{to{transform:translateX(-100%)}}
+  .blink{animation:blink 1s steps(2,start) infinite}
+  @keyframes blink{to{visibility:hidden}}
+  .new{background:var(--red);color:#fff;font-family:"Silkscreen",monospace;font-size:12px;padding:0 4px;margin-right:6px;vertical-align:middle}
+
+  /* infoline */
+  .call{ text-align:center; border-color:var(--acid) }
+  .call .num{
+    display:inline-block;margin:6px 0 4px;
+    font-family:"Silkscreen",monospace;font-weight:700;
+    font-size:clamp(28px,7vw,52px);
+    color:#000;background:var(--acid);padding:4px 14px;
+    text-decoration:none;border:3px outset #e8ff9a;
+  }
+  .call .num:hover{background:var(--hot);color:#fff}
+  .call .num:active{border-style:inset}
+  .call p{margin:6px 0}
+  .call ul{list-style:none;padding:0;margin:8px auto 0;max-width:560px;text-align:left}
+  .call li::before{content:"\25B8  ";color:var(--hot)}
+
+  /* rig table */
+  table{width:100%;border-collapse:separate;border-spacing:2px;font-size:20px}
+  th,td{padding:4px 8px;text-align:left;vertical-align:top}
+  th{background:#2a2a33;color:var(--acid);font-family:"Silkscreen",monospace;font-size:13px;letter-spacing:1px;border:2px outset #555}
+  td{background:#16161b;border:1px solid #2c2c35}
+  tr.sect td{background:#000;color:var(--hot);font-family:"Silkscreen",monospace;font-size:13px;letter-spacing:2px;border:none;padding-top:10px}
+  tbody tr:not(.sect):hover td{background:#1f2a12}
+  .qty{text-align:center;color:var(--warn)}
+  .st{font-family:"Silkscreen",monospace;font-size:11px;padding:1px 5px;white-space:nowrap}
+  .live{background:var(--acid);color:#000}
+  .inc{background:var(--cyan);color:#000}
+  .wip{background:var(--warn);color:#000}
+  .plan{background:#444;color:#ccc}
+  .legend{color:var(--dim);font-size:18px;margin-top:8px}
+  .legend .st{margin:0 4px 0 10px}
+
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .cols .box{margin:0}
+  .uc{display:flex;gap:10px;align-items:center;color:var(--warn)}
+  .stripes{width:52px;height:18px;flex:none;background:repeating-linear-gradient(45deg,var(--warn) 0 8px,#000 8px 16px)}
+
+  .btn88{image-rendering:pixelated;display:block;margin:6px 0}
+  textarea{width:100%;background:#000;color:var(--acid);border:2px inset #333;font:14px ui-monospace,monospace;padding:6px;resize:vertical}
+  .ring{text-align:center;font-family:"Silkscreen",monospace;font-size:13px}
+  .ring a{margin:0 8px}
+
+  footer{text-align:center;color:var(--dim);font-size:18px;margin-top:24px}
+  .counter{display:inline-flex;gap:2px;margin:6px 0}
+  .counter b{background:#000;color:var(--red);border:1px solid #333;padding:0 4px;font-family:"VT323",monospace;font-size:22px}
+  @media (max-width:640px){
+    .cols{grid-template-columns:1fr}
+    .hdr{grid-template-columns:1fr;text-align:center}
+    .rat{margin:0 auto}
+    td,th{font-size:17px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .ticker span,.blink{animation:none}
+    .ticker span{padding-left:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hdr">
+<svg class="rat" width="150" height="90" viewBox="0 0 150 90" aria-hidden="true">
+  <path d="M118 62 q30 4 26 -22 q-3 -14 -14 -10" fill="none" stroke="#ff2bd6" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="78" cy="58" rx="44" ry="24" fill="#ffd400"/>
+  <path d="M40 50 L8 62 L40 70 Z" fill="#ffd400"/>
+  <circle cx="8" cy="62" r="4" fill="#ff2bd6"/>
+  <circle cx="44" cy="36" r="13" fill="#ffd400" stroke="#121214" stroke-width="3"/>
+  <circle cx="44" cy="36" r="6" fill="#ff2bd6"/>
+  <circle cx="28" cy="56" r="3.5" fill="#121214"/>
+  <path d="M10 58 l-8 -6 M10 64 l-9 2 M10 66 l-7 8" stroke="#00f0ff" stroke-width="1.5"/>
+  <rect x="58" y="78" width="10" height="8" fill="#ffd400"/><rect x="96" y="78" width="10" height="8" fill="#ffd400"/>
+  <g fill="none" stroke="#b6ff00" stroke-width="2"><path d="M0 30 q-6 -10 0 -20" transform="translate(14 0)"/><path d="M0 34 q-10 -14 0 -28" transform="translate(8 0)"/></g>
+</svg>
+    <div>
+      <h1>RODENT<br>ACOUSTICS</h1>
+      <div class="tag">// subterranean acoustic communication //</div>
+    </div>
+  </div>
+
+  <div class="box ticker" role="marquee" aria-label="news">
+    <span>*** RDNT SOUND SYSTEM *** TEKNO / UK DUB / DNB / HARD BOUNCE / HARD GROOVE *** OKANAGAN, BC *** CALL THE INFOLINE FOR EVENT DETAILS *** NO ALGORITHMS, JUST SUBS ***</span>
+  </div>
+
+  <!-- INFOLINE -->
+  <div class="box call">
+    <h2>&#9742; THE INFOLINE</h2>
+    <p><span class="blink">&#9679;</span> questions? updates? where's the party? call &amp; leave a message:</p>
+    <a class="num" href="tel:+17787199887">(778) 719-9887</a>
+    <p style="color:var(--dim)">old-school phone line. leave your name &amp; number, we'll call back.</p>
+    <ul>
+      <li>event details + updates</li>
+      <li>RSVP + ticket questions</li>
+      <li>wanna crew? got a skill (sound, lights, power, build, deco, door)? leave a voicemail</li>
+      <li>rig bookings, collabs, crews wanting sound</li>
+    </ul>
+  </div>
+
+  <!-- RSVP / PRIVACY -->
+  <div class="box">
+    <h2>&#127915; RSVP + YOUR DATA</h2>
+    <p style="margin-top:0">We run our own event + RSVP page. RSVPing is free.</p>
+    <p><b style="color:var(--warn)">&#128181; CASH AT THE DOOR:</b> we try not to charge. Some nights we ask for a cash donation at the door to pay artists, deco and costs. Bring <b style="color:var(--warn)">under $20 cash</b> per person.</p>
+    <p>We ask for a phone number or email so we can send you event info and your ticket. That's all we use it for.</p>
+    <p style="color:var(--acid);margin-bottom:0">&#9658; we don't sell your data.<br>&#9658; we don't track you on purpose. no ad pixels, no analytics junk.</p>
+  </div>
+
+  <!-- NEWS -->
+  <div class="box">
+    <h2>&#9733; WHAT'S HAPPENING</h2>
+    <p><span class="new">NEW!</span> <b style="color:var(--warn)">New Year's Eve</b>: 1930s / Gatsby dress code. Details are on the infoline.</p>
+    <p style="color:var(--dim)"><s>Ghouls &amp; Goblins: Halloween, Oct 30 2026</s>: SOLD OUT. thank u rats &lt;3</p>
+  </div>
+
+  <!-- RIG -->
+  <div class="box">
+    <h2>&#128266; THE RIG // SPEC SHEET</h2>
+    <p style="margin-top:0">Point-source rig built for tekno, dub, dnb and hard dance. It's mostly DIY, and it keeps growing.</p>
+    <table>
+      <thead>
+        <tr><th>Gear</th><th>What</th><th>Qty</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <tr class="sect"><td colspan="4">&gt;&gt; MAINS</td></tr>
+        <tr><td>Sanway R2</td><td>3-way horn-loaded tops (F1 Res2 style)</td><td class="qty">2</td><td><span class="st inc">INCOMING</span></td></tr>
+        <tr><td>Alto tops</td><td>interim mains</td><td class="qty">2</td><td><span class="st live">ONLINE</span></td></tr>
+        <tr><td>JMOD 2.0</td><td>DIY multiple-entry-horn (MEH) tops</td><td class="qty">&mdash;</td><td><span class="st plan">PLANNED</span></td></tr>
+
+        <tr class="sect"><td colspan="4">&gt;&gt; SUBS / KICK</td></tr>
+        <tr><td>Sanway F218 MkII</td><td>dual 18" bass bins</td><td class="qty">4</td><td><span class="st inc">INCOMING</span></td></tr>
+        <tr><td>Alto TS18S</td><td>18" powered sub, 2500W peak</td><td class="qty">1</td><td><span class="st live">ONLINE</span></td></tr>
+        <tr><td>Alto TX12S</td><td>12" powered sub</td><td class="qty">1</td><td><span class="st live">ONLINE</span></td></tr>
+        <tr><td>Tapped horns</td><td>DIY sub extension</td><td class="qty">&mdash;</td><td><span class="st plan">PLANNED</span></td></tr>
+
+        <tr class="sect"><td colspan="4">&gt;&gt; DECKS</td></tr>
+        <tr><td>Pioneer DDJ-FLX10</td><td>house controller. available, but please bring your own gear if you can</td><td class="qty">1</td><td><span class="st live">ONLINE</span></td></tr>
+        <tr><td>CDJs</td><td>someday. donations go to the CDJ fund lol</td><td class="qty">&mdash;</td><td><span class="st plan">PLANNED</span></td></tr>
+
+        <tr class="sect"><td colspan="4">&gt;&gt; MONITORS</td></tr>
+        <tr><td>Booth monitors</td><td>varies by night: leased, brought by the artist, or lent by the community</td><td class="qty">&mdash;</td><td><span class="st live">ONLINE</span></td></tr>
+        <tr><td>Solana</td><td>DIY booth monitors, 3D-printed waveguides</td><td class="qty">2</td><td><span class="st plan">PLANNED</span></td></tr>
+
+        <tr class="sect"><td colspan="4">&gt;&gt; CONTROL + AMPS</td></tr>
+        <tr><td>Midas MR18</td><td>mixer / DSP / crossover hub</td><td class="qty">1</td><td><span class="st live">ONLINE</span></td></tr>
+        <tr><td>Behringer NX / QSC PLX</td><td>amp racks (NX3000D, NX6000D, PLX)</td><td class="qty">&mdash;</td><td><span class="st wip">BUILDING</span></td></tr>
+
+        <tr class="sect"><td colspan="4">&gt;&gt; POWER (OFF-GRID)</td></tr>
+        <tr><td>Honda generator</td><td>~1200W inverter gen, booth / lights / small setups</td><td class="qty">1</td><td><span class="st live">ONLINE</span></td></tr>
+        <tr><td>Big generator</td><td>~6500&ndash;7500W, runs the full rig</td><td class="qty">1</td><td><span class="st live">ONLINE</span></td></tr>
+
+        <tr class="sect"><td colspan="4">&gt;&gt; LIGHTS + ATMOS</td></tr>
+        <tr><td>DMX laser</td><td>Art-Net / DMX controlled</td><td class="qty">1</td><td><span class="st live">ONLINE</span></td></tr>
+        <tr><td>1200W fogger</td><td>DMX / Art-Net via homebrew RF bridge (Go + CC1101)</td><td class="qty">1</td><td><span class="st live">ONLINE</span></td></tr>
+        <tr><td>Projection mapping</td><td>live visuals (works, still tinkering)</td><td class="qty">&mdash;</td><td><span class="st live">ONLINE</span></td></tr>
+        <tr><td>Projectors</td><td>3000 lumen, for mapping + visuals</td><td class="qty">2</td><td><span class="st live">ONLINE</span></td></tr>
+        <tr><td>PAR lights</td><td>DMX wash / colour</td><td class="qty">&mdash;</td><td><span class="st plan">PLANNED</span></td></tr>
+        <tr><td>ILDA lasers</td><td>full scanning lasers</td><td class="qty">&mdash;</td><td><span class="st plan">PLANNED</span></td></tr>
+
+        <tr class="sect"><td colspan="4">&gt;&gt; NETWORK + MISC</td></tr>
+        <tr><td>Show network</td><td>EdgeRouter, PoE switches, UniFi AP (Art-Net / control LAN)</td><td class="qty">&mdash;</td><td><span class="st live">ONLINE</span></td></tr>
+        <tr><td>IP cameras</td><td>Wi-Fi cams for recording / streaming sets</td><td class="qty">4</td><td><span class="st live">ONLINE</span></td></tr>
+        <tr><td>Signal cabling</td><td>XLR / DMX runs, Cat5e/Cat6, ethernet adapters</td><td class="qty">lots</td><td><span class="st live">ONLINE</span></td></tr>
+        <tr><td>Power distro</td><td>power cables + extension cords</td><td class="qty">lots</td><td><span class="st live">ONLINE</span></td></tr>
+      </tbody>
+    </table>
+    <div class="legend">key:
+      <span class="st live">ONLINE</span>
+      <span class="st inc">INCOMING</span>
+      <span class="st wip">BUILDING</span>
+      <span class="st plan">PLANNED</span>
+    </div>
+  </div>
+
+  <div class="cols">
+    <!-- ABOUT -->
+    <div class="box">
+      <h2>&#9881; ABOUT</h2>
+      <p style="margin-top:0">Rodent Acoustics (RDNT) is a DIY sound system out of the Okanagan, built for underground parties.</p>
+      <p>We're not a rental company, we're a community rig. If your crew is throwing something and needs proper sound, <a href="tel:+17787199887">call the line</a>.</p>
+      <div class="uc"><div class="stripes"></div><span>always under construction</span><div class="stripes"></div></div>
+    </div>
+
+    <!-- LINK US -->
+    <div class="box">
+      <h2>&#128279; LINK US</h2>
+      <p style="margin-top:0">steal our button:</p>
+      <!-- 88x31 button -->
+      <img class="btn88" src="rdnt88x31.png" width="88" height="31" alt="Rodent Acoustics">
+      <textarea rows="3" readonly onclick="this.select()">&lt;a href="https://rodentacoustics.ca"&gt;&lt;img src="https://rodentacoustics.ca/rdnt88x31.png" width="88" height="31" alt="Rodent Acoustics"&gt;&lt;/a&gt;</textarea>
+      <p style="color:var(--dim);margin-bottom:0">got a site? call &amp; we'll swap buttons.</p>
+    </div>
+  </div>
+
+  <!-- FRIENDS / RING -->
+  <div class="box">
+    <h2>&#9829; FRIENDS OF THE RIG</h2>
+    <p style="margin-top:0">Hamster Dance: raves by HAMSTERMAN<br>
+    <span style="color:var(--dim)">your crew here. leave a message.</span></p>
+    <div class="ring">&larr; <a href="#">prev</a> | OKANAGAN UNDERGROUND RING | <a href="#">random</a> | <a href="#">next</a> &rarr;</div>
+  </div>
+
+  <footer>
+    <div>visitors since the subs got loud:</div>
+    <div class="counter" aria-label="visitor counter"><b>0</b><b>0</b><b>3</b><b>1</b><b>3</b><b>3</b><b>7</b></div>
+    <div>best viewed at 800x600 w/ ear protection</div>
+    <div>&copy; 2026 RDNT // made by hand, no frameworks</div>
+  </footer>
+
+</div>
+</body>
+</html>

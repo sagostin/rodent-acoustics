@@ -1,20 +1,13 @@
-# The one Compose file for rodentacoustics.ca — main site AND the
-# third-party apps (listmonk, n8n; pulled in via `include` below) in a
+# The one Compose file for rodentacoustics.ca — the static main site AND
+# the third-party apps (listmonk, n8n; pulled in via `include` below) in a
 # single project, on one internal network, behind one Caddy.
 #
-#   Dev:  docker compose up -d db     # Postgres only; run the API and
-#                                     # web natively (see AGENTS.md)
-#   Prod: docker compose up -d --build
+#   Prod: docker compose up -d
 #
 # Compose reads .env in this directory automatically — copy .env.example
-# and fill it in (prod only; dev needs no .env at all).
+# and fill it in. Only Caddy publishes ports (80/443).
 #
-# Only Caddy publishes ports (80/443). db also binds 127.0.0.1:5432 so
-# the natively-run dev API can reach it — localhost-only, so harmless in
-# prod.
-#
-# Reach the DBs from the host with:
-#   docker compose exec db psql -U rodent rodent_acoustics
+# Reach the apps DB from the host with:
 #   docker compose exec appsdb psql -U rodent_apps listmonk
 name: rodent-acoustics
 
@@ -24,54 +17,6 @@ include:
   - other-apps/docker-compose.yml
 
 services:
-  db:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_USER: rodent
-      # Default keeps `docker compose up -d db` working in dev with no
-      # .env; set a strong POSTGRES_PASSWORD in .env for prod.
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rodent}
-      POSTGRES_DB: rodent_acoustics
-    ports:
-      - "127.0.0.1:5432:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    networks:
-      - internal
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U rodent -d rodent_acoustics"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    restart: unless-stopped
-
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    environment:
-      LISTEN_ADDR: ":8080"
-      DATABASE_URL: postgres://rodent:${POSTGRES_PASSWORD:-rodent}@db:5432/rodent_acoustics?sslmode=disable
-      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@rodentacoustics.ca}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
-      SECURE_COOKIES: "true"
-      # Optional booking notifications — leave blank to log instead.
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      SMTP_FROM: ${SMTP_FROM:-}
-      BOOKING_NOTIFY_EMAIL: ${BOOKING_NOTIFY_EMAIL:-booking@rodentacoustics.ca}
-    volumes:
-      - uploads:/app/uploads
-    networks:
-      - internal
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: unless-stopped
-
   caddy:
     image: caddy:2-alpine
     ports:
@@ -81,6 +26,7 @@ services:
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env}
     volumes:
+      - ./new-site:/srv/new-site:ro
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # App subdomains (newsletter./n8n.) — imported by the root
       # Caddyfile via `import /etc/caddy/apps.d/*.caddy`.
@@ -89,16 +35,12 @@ services:
       - caddy_config:/config
     networks:
       - internal
-    depends_on:
-      - app
     restart: unless-stopped
 
 networks:
   internal:
 
 volumes:
-  pgdata:
-  uploads:
   caddy_data:
   caddy_config:
   apps_pgdata:

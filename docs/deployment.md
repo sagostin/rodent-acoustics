@@ -1,116 +1,133 @@
 # Deployment
 
-rodentacoustics.ca ships as one Docker Compose stack: Caddy (automatic
-HTTPS) in front of the Go server (SPA + API + print plates embedded in a
-single static binary) and Postgres. The same compose project also runs
-the third-party apps — listmonk (`newsletter.<domain>`) and n8n
-(`n8n.<domain>`), included from `other-apps/docker-compose.yml` — which
-Caddy reverse-proxies on their subdomains. Only ports 80/443 are
-published; everything else lives on one internal network.
+rodentacoustics.ca is served by Caddy directly from `new-site/`. The same
+Compose project runs listmonk (`newsletter.<domain>`), n8n (`n8n.<domain>`),
+and their shared Postgres database. The old Vue/Go application and site
+database are archived in `old-site/` and are not active services.
 
-hi.events (`events.<domain>`) runs on its own node via upstream's
-all-in-one quick-start and is not part of this stack.
+hi.events (`events.<domain>`) runs on its own node and is not part of this
+stack.
 
 ## Server requirements
 
-- A VPS with Docker + the Compose plugin (`docker compose version`) —
-  2 GB RAM is plenty (the site is light; listmonk and n8n are modest)
-- DNS A/AAAA records for the domain **and** the `newsletter.` and `n8n.`
-  subdomains pointing at the server
-- Ports 80 and 443 open (Caddy needs both for the ACME challenge; 443/udp
-  enables HTTP/3)
+- A VPS with Docker and the Compose plugin (`docker compose version`)
+- DNS A/AAAA records for the main domain and the `newsletter.` and `n8n.`
+  subdomains
+- Ports 80 and 443 open; 443/udp enables HTTP/3
+
+The static site needs no application secrets, database, packages, or build.
+The supporting apps still need the variables in `.env.example`.
 
 ## First deploy
 
 ```sh
 git clone <repo> && cd rodent-acoustics
-
-# 1. Secrets — one file for the whole stack (compose reads .env
-#    automatically; no -f or --env-file flags anywhere)
 cp .env.example .env
-$EDITOR .env          # DOMAIN, POSTGRES_PASSWORD, SESSION_SECRET,
-                      # ADMIN_*, APPS_POSTGRES_PASSWORD, N8N_ENCRYPTION_KEY
+$EDITOR .env
+# Set DOMAIN, APPS_POSTGRES_PASSWORD, and N8N_ENCRYPTION_KEY.
 
-# 2. Boot the apps database, then install listmonk's schema (first boot only)
-docker compose up -d db appsdb
+# Initialize the supporting apps' database and listmonk schema.
+docker compose up -d appsdb
 docker compose run --rm listmonk ./listmonk --install --yes
 
-# 3. Everything up
-docker compose up -d --build
+# Start Caddy and both apps.
+docker compose up -d
 ```
 
-Generate secrets with `openssl rand -hex 32`.
+Generate secrets with `openssl rand -hex 32`. Caddy provisions TLS on first
+request; inspect `docker compose logs -f caddy` if DNS or firewall problems
+prevent issuance.
 
-On first boot the server creates the schema and seeds the admin account
-from `ADMIN_EMAIL`/`ADMIN_PASSWORD` (only when the users table is empty).
-Sign in at `https://<domain>/admin` and change the password immediately.
+Complete the supporting apps' first-run setup:
 
-Caddy provisions the TLS certificates on first request — watch
-`docker compose logs -f caddy` if a domain doesn't come up (usually DNS
-or a firewall blocking port 80).
+- **listmonk:** open `https://newsletter.<domain>/admin`, create the
+  superadmin, set the root URL to `https://newsletter.<domain>`, and configure
+  a bulk-capable SMTP provider.
+- **n8n:** open `https://n8n.<domain>` and create the owner account.
 
-### First-login setup for the apps
+## One-time cutover from the legacy application
 
-- **listmonk** — `https://newsletter.<domain>/admin`, complete the
-  first-run superadmin setup, then Settings → General → root URL →
-  `https://newsletter.<domain>`. Configure a **bulk-capable** SMTP
-  provider (SPF/DKIM on its sending subdomain) under Settings → SMTP.
-- **n8n** — `https://n8n.<domain>`, create the owner account. Webhook
-  URLs render as `https://n8n.<domain>/...` via `WEBHOOK_URL`.
+Before deploying the static revision to an existing server:
+
+1. **While the old `db` service is still running and before `git pull`,** run
+   the old backup script one final time:
+
+   ```sh
+   ./scripts/backup.sh
+   ```
+
+2. Copy the resulting `rodent_acoustics.dump` and `uploads.tar.gz` to safe
+   off-server storage outside `backups/`. The active 14-snapshot pruning will
+   eventually remove historical timestamp directories, including legacy files.
+3. Pull the static revision and apply it:
+
+   ```sh
+   git pull
+   docker compose up -d --remove-orphans
+   ```
+
+   `--remove-orphans` stops and removes the retired `app` and `db` containers.
+   It does not delete their named volumes. Leave `rodent-acoustics_pgdata` and
+   `rodent-acoustics_uploads` intact for recovery.
+
+4. Verify the static page, a QR redirect, and the supporting apps:
+
+   ```sh
+   curl -I https://<domain>/
+   curl -I https://<domain>/b/218-01
+   curl -I https://newsletter.<domain>/
+   curl -I https://n8n.<domain>/
+   ```
+
+Never use `docker compose down -v`, `docker volume prune`, or manual volume
+removal for this cutover.
 
 ## Upgrades
 
 ```sh
 git pull
-docker compose up -d --build
+docker compose pull       # optional: refresh Caddy and supporting-app images
+docker compose up -d
 ```
 
-This rebuilds the Go app and pulls the latest listmonk/n8n/Caddy images
-(`docker compose pull` first if you want to see what changes).
-Migrations run automatically on boot (GORM AutoMigrate + idempotent seed
-backfills). The site briefly drops connections while the app container
-restarts.
+There is no frontend or Go build and no site migration. Static files are read
+from the bind mount; Compose recreates Caddy when its configuration changes.
 
 ## Backups
 
-What matters: the site Postgres database, the `uploads/` volume
-(admin-uploaded files), the two apps' databases on `appsdb`, the
-listmonk uploads volume and the n8n data volume (plus
-`N8N_ENCRYPTION_KEY` from `.env` — without it, restored n8n credentials
-are unreadable).
+Active backups cover the listmonk and n8n databases, listmonk uploads, and n8n
+data. Also preserve `N8N_ENCRYPTION_KEY` from `.env`; without it, restored n8n
+credentials are unreadable. The static site's source is preserved in git.
 
 ```sh
 ./scripts/backup.sh
 ```
 
-Writes `backups/<timestamp>/` with one custom-format pg_dump per
-database (`rodent_acoustics`, `listmonk`, `n8n`) and tars of the three
-volumes, keeping the newest 14. Cron example (daily at 03:17):
+Each run writes `backups/<timestamp>/` and retains the newest 14 snapshots.
+Cron example:
 
 ```cron
 17 3 * * * cd /opt/rodent-acoustics && ./scripts/backup.sh >> backups/backup.log 2>&1
 ```
 
-Copy `backups/` off-server (rsync/S3) — a backup on the same disk is not
-a backup.
+Copy backups off-server. A backup on the same disk is not a backup.
 
 ## Restore
 
+Restore the supporting apps from their database dumps:
+
 ```sh
-# Site database (custom-format dump):
-cat backups/<ts>/rodent_acoustics.dump | \
-  docker compose exec -T db \
-  pg_restore -U rodent -d rodent_acoustics --clean --if-exists
-
-# Apps databases (same pattern; db is listmonk | n8n):
-cat backups/<ts>/<db>.dump | \
+cat backups/<ts>/listmonk.dump | \
   docker compose exec -T appsdb \
-  pg_restore -U rodent_apps -d <db> --clean --if-exists
+  pg_restore -U rodent_apps -d listmonk --clean --if-exists
+cat backups/<ts>/n8n.dump | \
+  docker compose exec -T appsdb \
+  pg_restore -U rodent_apps -d n8n --clean --if-exists
+```
 
-# Volumes:
-docker run --rm -v rodent-acoustics_uploads:/uploads \
-  -v "$PWD/backups/<ts>":/in alpine:3.21 \
-  sh -c 'tar xzf /in/uploads.tar.gz -C /uploads'
+Restore the app volumes when required:
+
+```sh
 docker run --rm -v rodent-acoustics_listmonk_uploads:/uploads \
   -v "$PWD/backups/<ts>":/in alpine:3.21 \
   sh -c 'tar xzf /in/listmonk-uploads.tar.gz -C /uploads'
@@ -121,80 +138,66 @@ docker run --rm -v rodent-acoustics_n8n_data:/n8n \
 docker compose restart
 ```
 
+Legacy site database/uploads restore instructions remain in
+`old-site/docs/deployment.md`; those resources are not managed by the active
+Compose configuration.
+
 ## Operations cheat sheet
 
 ```sh
-# Health
-curl https://<domain>/api/v1/health
-docker compose ps
+# Main site and legacy redirect
+curl -I https://<domain>/
+curl -I https://<domain>/b/218-01
 
-# Logs
-docker compose logs -f app
+docker compose ps
 docker compose logs -f caddy
 docker compose logs -f listmonk
 docker compose logs -f n8n
 
-# Database shells
-docker compose exec db psql -U rodent rodent_acoustics
+# Supporting apps database
 docker compose exec appsdb psql -U rodent_apps listmonk
-
-# Rebuild just the app (e.g. after a content-only change you baked in)
-docker compose up -d --build app
 ```
 
 ## Secrets and rotation
 
-- `SESSION_SECRET` — rotating it invalidates the current admin session
-  (7-day cookie); the admin just logs in again. Nothing else depends on it.
-- `POSTGRES_PASSWORD` — to rotate, change it in `.env`, then
-  `ALTER USER rodent WITH PASSWORD '<new>';` inside `psql`, then
-  `up -d` to recreate the app with the new DSN. (The db container keeps
-  its existing data volume; `POSTGRES_PASSWORD` only applies on first
-  initialisation.)
-- `ADMIN_PASSWORD` — only read when the users table is empty. Rotate the
-  live password from the admin portal, not the env file.
-- `APPS_POSTGRES_PASSWORD` — same pattern as `POSTGRES_PASSWORD`, but the
-  `ALTER USER rodent_apps ...` must run against `appsdb`, and both apps
-  pick the new value up from `.env` on recreate.
-- `N8N_ENCRYPTION_KEY` — **do not rotate casually**: it encrypts every
-  credential stored in n8n. Rotating it orphans them all.
+- `APPS_POSTGRES_PASSWORD` — update `.env`, then change the existing role in
+  `appsdb` with `ALTER USER rodent_apps WITH PASSWORD '<new>';`, then run
+  `docker compose up -d`. Changing `.env` alone does not rotate Postgres.
+- `N8N_ENCRYPTION_KEY` — **do not rotate casually.** It encrypts every n8n
+  credential; changing it makes existing stored credentials unreadable.
 
-## Booking notifications (SMTP)
+The old site session, admin, site Postgres, and booking SMTP variables are no
+longer active. Their historical documentation remains under `old-site/`.
 
-Without `SMTP_*` the server logs bookings instead of emailing. To enable
-email, fill in `SMTP_HOST/PORT/USER/PASS/FROM` and
-`BOOKING_NOTIFY_EMAIL` in `.env` and `up -d` the app.
-
-## Local prod rehearsal
-
-To test the whole stack on a workstation:
+## Local rehearsal
 
 ```sh
-cp .env.example .env      # DOMAIN=localhost, any passwords
-$EDITOR .env              # set DOMAIN=localhost + generate the secrets
-docker compose up -d db appsdb
+cp .env.example .env
+$EDITOR .env              # DOMAIN=localhost plus generated app secrets
+docker compose up -d appsdb
 docker compose run --rm listmonk ./listmonk --install --yes
-docker compose up -d --build
-open http://localhost
+docker compose up -d
+open https://localhost
 ```
 
-Caddy serves `localhost` (and `n8n.localhost` etc.) with its internal
-CA — the browser will warn about the certificate; that's expected
-locally. HTTPS-only behaviour (`SECURE_COOKIES=true`) works because Caddy
-terminates TLS.
+Caddy uses its internal CA for `localhost`, so the browser certificate warning
+is expected. The app subdomains are available as `newsletter.localhost` and
+`n8n.localhost`.
 
-(Ordinary development doesn't need any of this: `docker compose up -d db`
-plus the natively-run API and Vite dev server — see AGENTS.md.)
+For a lightweight HTML-only preview without Docker, use:
+
+```sh
+python3 -m http.server 8000 --directory new-site
+```
+
+The Python preview does not implement the production Caddy redirects.
 
 ## App layout under other-apps/
 
-`other-apps/` holds only supporting files — the apps run from the single
-root `docker-compose.yml` via its `include:`:
-
 | Path | What |
 | --- | --- |
-| `other-apps/docker-compose.yml` | `appsdb` + `listmonk` + `n8n` services, included by the root compose file |
-| `other-apps/Caddyfile` | The two subdomain blocks, imported by the root `Caddyfile` via `apps.d/` |
-| `other-apps/listmonk/config.toml` | Minimal listmonk config (address + DB; everything else lives in its Settings UI) |
-| `other-apps/postgres-init/` | Creates the `listmonk` and `n8n` databases on first boot |
-| `other-apps/README.md` | App-specific notes (listmonk/n8n first-run; hi.events on its own node) |
+| `other-apps/docker-compose.yml` | `appsdb`, listmonk, and n8n services included by root Compose |
+| `other-apps/Caddyfile` | Subdomain blocks imported by the root Caddyfile |
+| `other-apps/listmonk/config.toml` | Listmonk listen address and database connection |
+| `other-apps/postgres-init/` | Creates listmonk/n8n databases on first `appsdb` initialization |
+| `other-apps/README.md` | App-specific notes and standalone-migration guidance |
