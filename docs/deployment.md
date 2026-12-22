@@ -8,17 +8,19 @@ database are archived in `old-site/` and are not active services.
 hi.events (`events.<domain>`) runs on its own node and is not part of this
 stack.
 
-Nginx Proxy Manager (NPM), run as its own stack, sits in front of everything:
-it terminates TLS and forwards plain HTTP to Caddy over a shared Docker
-network. Caddy publishes no host ports and trusts NPM's `X-Forwarded-*`
-headers, so logs and the apps see real client IPs.
+Nginx Proxy Manager (NPM) runs on a **separate node** and sits in front of
+everything: it terminates TLS and forwards plain HTTP to Caddy's port on this
+node's private address (`CADDY_BIND`). Caddy trusts `X-Forwarded-*` headers
+only from the NPM node's IP (`TRUSTED_PROXIES`), so logs and the apps see
+real client IPs.
 
 ## Server requirements
 
 - A VPS with Docker and the Compose plugin (`docker compose version`)
-- Nginx Proxy Manager on the same host, owning ports 80 and 443
+- Nginx Proxy Manager on another node, owning the public ports 80 and 443
+- A private path between the two nodes (LAN, VPC, Tailscale, or WireGuard)
 - DNS A/AAAA records for the main domain, `www.`, and the `newsletter.` and
-  `n8n.` subdomains pointing at the NPM host
+  `n8n.` subdomains pointing at the NPM node, not at this one
 
 The static site needs no application secrets, database, packages, or build.
 The supporting apps still need the variables in `.env.example`.
@@ -29,11 +31,9 @@ The supporting apps still need the variables in `.env.example`.
 git clone <repo> && cd rodent-acoustics
 cp .env.example .env
 $EDITOR .env
-# Set DOMAIN, APPS_POSTGRES_PASSWORD, and N8N_ENCRYPTION_KEY.
-
-# Shared network NPM uses to reach Caddy (once per host). Attach NPM to it
-# too — see "Nginx Proxy Manager" below.
-docker network create proxy
+# Set DOMAIN, APPS_POSTGRES_PASSWORD, N8N_ENCRYPTION_KEY, and the NPM
+# addresses CADDY_BIND (this node's private IP:port) and TRUSTED_PROXIES
+# (the NPM node's IP).
 
 # Initialize the supporting apps' database and listmonk schema.
 docker compose up -d appsdb
@@ -48,31 +48,38 @@ NPM (next section); NPM, not Caddy, issues the certificates.
 
 ## Nginx Proxy Manager
 
-Attach NPM to the shared network. In NPM's own `docker-compose.yml`:
+NPM runs on its own node. In this repo's `.env` on the app node set:
 
-```yaml
-services:
-  app:
-    # ...existing NPM config...
-    networks:
-      - default
-      - proxy
-
-networks:
-  proxy:
-    external: true
+```sh
+CADDY_BIND=10.0.0.5:8080     # this node's private IP : port NPM forwards to
+TRUSTED_PROXIES=10.0.0.2     # the NPM node's IP as seen from this node
 ```
 
-(If NPM already has a network you'd rather reuse, set `PROXY_NETWORK` in
-this repo's `.env` to its name instead.)
+Use the address the NPM node actually connects *from* — its LAN/VPC or
+tunnel IP. To confirm, temporarily set `TRUSTED_PROXIES` to something else,
+make a request through NPM, and check `remote_ip` in
+`docker compose logs caddy` (with access logging on), or look at
+`ss -tn` on this node during a request.
 
-Create one proxy host per hostname, all with the same upstream:
+Never bind `CADDY_BIND` to `0.0.0.0` or a public IP. Docker-published ports
+skip ufw/firewalld `INPUT` rules, so a firewall alone does not protect them.
+If the only path between the nodes is the public internet, put a
+WireGuard/Tailscale tunnel between them and bind to the tunnel IP.
+
+Check reachability from the NPM node before adding hosts:
+
+```sh
+curl -sI http://10.0.0.5:8080/ -H 'Host: <domain>'   # expect 200
+```
+
+Create one proxy host per hostname, all with the same upstream (the
+`CADDY_BIND` IP and port):
 
 | Domain names | Scheme | Forward hostname | Port | Websockets |
 | --- | --- | --- | --- | --- |
-| `<domain>`, `www.<domain>` | http | `rodent-caddy` | 80 | off |
-| `newsletter.<domain>` | http | `rodent-caddy` | 80 | off |
-| `n8n.<domain>` | http | `rodent-caddy` | 80 | **on** |
+| `<domain>`, `www.<domain>` | http | `10.0.0.5` | 8080 | off |
+| `newsletter.<domain>` | http | `10.0.0.5` | 8080 | off |
+| `n8n.<domain>` | http | `10.0.0.5` | 8080 | **on** |
 
 On each host's **SSL** tab: request a Let's Encrypt certificate, and enable
 Force SSL, HTTP/2, and HSTS. Leave "Block common exploits" on.
@@ -96,13 +103,13 @@ client_max_body_size 50m;
 ```
 
 On the Caddy side, the global `servers` block in `Caddyfile` sets
-`trusted_proxies static private_ranges` with `trusted_proxies_strict`, so
-`{client_ip}` is the visitor's address and NPM's `X-Forwarded-Proto: https`
-passes through to listmonk and n8n. n8n additionally has
-`N8N_PROXY_HOPS=2` (NPM → Caddy). This is only safe because Caddy is not
-reachable from the internet; never publish its port on a public interface.
+`trusted_proxies static {$TRUSTED_PROXIES}` with `trusted_proxies_strict`,
+so `{client_ip}` is the visitor's address and NPM's
+`X-Forwarded-Proto: https` passes through to listmonk and n8n. n8n
+additionally has `N8N_PROXY_HOPS=2` (NPM → Caddy). Requests reaching Caddy
+from any other address have their forwarded headers ignored.
 
-Check the chain from the host:
+Check the chain:
 
 ```sh
 docker compose logs -f caddy     # no TLS/ACME activity expected
@@ -238,11 +245,17 @@ On the **new** server, from a fresh clone:
 ```
 
 It verifies checksums, installs the bundled `.env` (or refuses if an
-existing `.env` has a different `N8N_ENCRYPTION_KEY`), creates the `proxy`
-network, initialises `appsdb`, restores both databases and volumes, runs
+existing `.env` has a different `N8N_ENCRYPTION_KEY`), checks that
+`CADDY_BIND` is an address on the new node, initialises `appsdb`, restores both databases and volumes, runs
 `listmonk --upgrade` (a no-op when versions match), and starts the stack.
 It refuses to overwrite an existing `apps_pgdata` volume unless given
 `--force`. Do not run `listmonk --install` on the new server.
+
+The bundled `.env` carries the **old** node's `CADDY_BIND`; the import stops
+until you set it (and `TRUSTED_PROXIES`, if NPM is reached differently) for
+the new node. After the import, repoint the NPM proxy hosts' forward IP at
+the new node — DNS does not change, because it points at NPM. `NPM_DIR` is
+only for an NPM that lives on the server being migrated.
 
 The images are `:latest`; if the new server should run exactly the old
 versions, pin the tags listed in the bundle's `MANIFEST.txt` before
@@ -284,17 +297,16 @@ longer active. Their historical documentation remains under `old-site/`.
 
 ```sh
 cp .env.example .env
-$EDITOR .env              # DOMAIN=localhost plus generated app secrets
-docker network create proxy
+$EDITOR .env              # DOMAIN=localhost, CADDY_BIND=127.0.0.1:8080,
+                          # TRUSTED_PROXIES=127.0.0.1, generated app secrets
 docker compose up -d appsdb
 docker compose run --rm listmonk ./listmonk --install --yes
 docker compose up -d
-# Caddy publishes no ports; hit it from a throwaway container on the network.
-docker run --rm --network proxy curlimages/curl -sI http://rodent-caddy/ -H 'Host: localhost'
+open http://localhost:8080
 ```
 
-To browse locally, run NPM (or temporarily add `ports: ["8080:80"]` to the
-`caddy` service) and open `http://localhost:8080`.
+The app subdomains answer at `http://newsletter.localhost:8080` and
+`http://n8n.localhost:8080`.
 
 For a lightweight HTML-only preview without Docker, use:
 

@@ -33,8 +33,8 @@ listmonk/n8n services on their subdomains, behind Nginx Proxy Manager:
 
 ```sh
 cp .env.example .env
-# Fill in DOMAIN, APPS_POSTGRES_PASSWORD, and N8N_ENCRYPTION_KEY.
-docker network create proxy   # shared with NPM
+# Fill in DOMAIN, APPS_POSTGRES_PASSWORD, N8N_ENCRYPTION_KEY,
+# CADDY_BIND (private IP:port NPM forwards to) and TRUSTED_PROXIES (NPM's IP).
 docker compose up -d
 ```
 

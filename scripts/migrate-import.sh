@@ -6,7 +6,7 @@
 #
 # Run from a fresh clone of this repo. It verifies checksums, installs the
 # bundled .env (or checks an existing one has the same N8N_ENCRYPTION_KEY),
-# creates the shared `proxy` network, initialises appsdb, restores both
+# initialises appsdb, restores both
 # databases and both volumes, then starts the stack. Do NOT run
 # `listmonk --install` on the new server — the dump already holds the schema.
 #
@@ -58,7 +58,7 @@ if [ -f .env ]; then
   echo "  keeping existing .env (encryption key matches)"
 else
   cp "$WORK/dot-env" .env
-  echo "  installed bundled .env — review DOMAIN/PROXY_NETWORK for this server"
+  echo "  installed bundled .env"
 fi
 
 if docker volume inspect "${PROJECT}_apps_pgdata" >/dev/null 2>&1 && [ "$FORCE" -eq 0 ]; then
@@ -67,11 +67,18 @@ if docker volume inspect "${PROJECT}_apps_pgdata" >/dev/null 2>&1 && [ "$FORCE" 
   exit 1
 fi
 
-net="$(env_val PROXY_NETWORK .env)"; net="${net:-proxy}"
-if ! docker network inspect "$net" >/dev/null 2>&1; then
-  echo "→ creating shared network '$net' for Nginx Proxy Manager…"
-  docker network create "$net" >/dev/null
+# A new node has a new private IP; the old .env's values would be wrong here.
+for var in CADDY_BIND TRUSTED_PROXIES; do
+  [ -n "$(env_val "$var" .env)" ] || { echo "✗ set $var in .env for this node" >&2; exit 1; }
+done
+bind_ip="$(env_val CADDY_BIND .env)"; bind_ip="${bind_ip%:*}"
+if command -v ip >/dev/null && ! ip -o addr show | grep -qF " $bind_ip/"; then
+  echo "✗ CADDY_BIND address $bind_ip is not on this node (still the old server's?)." >&2
+  echo "  Set CADDY_BIND to this node's private IP:port in .env, then re-run." >&2
+  exit 1
 fi
+echo "  CADDY_BIND=$(env_val CADDY_BIND .env)  TRUSTED_PROXIES=$(env_val TRUSTED_PROXIES .env)"
+echo "  (edit .env and re-run if those are not this node's / the NPM node's addresses)"
 
 echo "→ creating containers and volumes…"
 $COMPOSE up --no-start
