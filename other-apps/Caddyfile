@@ -20,7 +20,7 @@
 # and n8n see the real client IP and https. As a standalone Caddyfile with no proxy in front, drop
 # the http:// prefixes to get automatic HTTPS back.
 
-http://newsletter.{$DOMAIN} {
+http://listmonk.{$DOMAIN} {
 	encode zstd gzip
 	reverse_proxy listmonk:9000
 
