@@ -53,5 +53,6 @@ credential.
 `other-apps/Caddyfile` is a complete standalone Caddyfile by design:
 copy `other-apps/docker-compose.yml` (plus `listmonk/config.toml` and
 `postgres-init/`) to the new box as its own compose file with a Caddy
-using this Caddyfile, publish 80/443, restore the dumps, flip DNS, and
+using this Caddyfile (drop the `http://` prefixes, or keep them behind a
+proxy), publish 80/443, restore the dumps, flip DNS, and
 remove the `apps.d` mount from the old box's `docker-compose.yml`.

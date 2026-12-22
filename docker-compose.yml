@@ -1,11 +1,14 @@
 # The one Compose file for rodentacoustics.ca — the static main site AND
 # the third-party apps (listmonk, n8n; pulled in via `include` below) in a
-# single project, on one internal network, behind one Caddy.
+# single project, on one internal network, behind one Caddy — which itself
+# sits behind Nginx Proxy Manager (NPM terminates TLS).
 #
-#   Prod: docker compose up -d
+#   Prod: docker network create proxy   # once, shared with NPM
+#         docker compose up -d
 #
 # Compose reads .env in this directory automatically — copy .env.example
-# and fill it in. Only Caddy publishes ports (80/443).
+# and fill it in. Nothing here publishes host ports: NPM reaches Caddy at
+# http://rodent-caddy:80 over the external `proxy` network.
 #
 # Reach the apps DB from the host with:
 #   docker compose exec appsdb psql -U rodent_apps listmonk
@@ -19,10 +22,13 @@ include:
 services:
   caddy:
     image: caddy:2-alpine
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp" # HTTP/3
+    # No published ports: only NPM (on the `proxy` network) can reach Caddy,
+    # which is what makes trusting its X-Forwarded-* headers safe. If NPM runs
+    # on a different host instead, publish on a private interface only, e.g.
+    #   ports: ["10.0.0.5:8080:80"]
+    # and firewall that port to the NPM host.
+    expose:
+      - "80"
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env}
     volumes:
@@ -34,11 +40,22 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     networks:
-      - internal
+      internal:
+      proxy:
+        # NPM forward hostname. Unique so it can't collide with other stacks
+        # attached to the shared proxy network.
+        aliases:
+          - rodent-caddy
     restart: unless-stopped
 
 networks:
   internal:
+  # Shared with Nginx Proxy Manager. Create it once with
+  # `docker network create proxy` and attach NPM's container to it
+  # (override the name with PROXY_NETWORK in .env if NPM already uses one).
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-proxy}
 
 volumes:
   caddy_data:

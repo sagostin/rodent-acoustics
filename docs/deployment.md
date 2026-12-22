@@ -8,12 +8,17 @@ database are archived in `old-site/` and are not active services.
 hi.events (`events.<domain>`) runs on its own node and is not part of this
 stack.
 
+Nginx Proxy Manager (NPM), run as its own stack, sits in front of everything:
+it terminates TLS and forwards plain HTTP to Caddy over a shared Docker
+network. Caddy publishes no host ports and trusts NPM's `X-Forwarded-*`
+headers, so logs and the apps see real client IPs.
+
 ## Server requirements
 
 - A VPS with Docker and the Compose plugin (`docker compose version`)
-- DNS A/AAAA records for the main domain and the `newsletter.` and `n8n.`
-  subdomains
-- Ports 80 and 443 open; 443/udp enables HTTP/3
+- Nginx Proxy Manager on the same host, owning ports 80 and 443
+- DNS A/AAAA records for the main domain, `www.`, and the `newsletter.` and
+  `n8n.` subdomains pointing at the NPM host
 
 The static site needs no application secrets, database, packages, or build.
 The supporting apps still need the variables in `.env.example`.
@@ -26,6 +31,10 @@ cp .env.example .env
 $EDITOR .env
 # Set DOMAIN, APPS_POSTGRES_PASSWORD, and N8N_ENCRYPTION_KEY.
 
+# Shared network NPM uses to reach Caddy (once per host). Attach NPM to it
+# too — see "Nginx Proxy Manager" below.
+docker network create proxy
+
 # Initialize the supporting apps' database and listmonk schema.
 docker compose up -d appsdb
 docker compose run --rm listmonk ./listmonk --install --yes
@@ -34,9 +43,71 @@ docker compose run --rm listmonk ./listmonk --install --yes
 docker compose up -d
 ```
 
-Generate secrets with `openssl rand -hex 32`. Caddy provisions TLS on first
-request; inspect `docker compose logs -f caddy` if DNS or firewall problems
-prevent issuance.
+Generate secrets with `openssl rand -hex 32`. Then add the proxy hosts in
+NPM (next section); NPM, not Caddy, issues the certificates.
+
+## Nginx Proxy Manager
+
+Attach NPM to the shared network. In NPM's own `docker-compose.yml`:
+
+```yaml
+services:
+  app:
+    # ...existing NPM config...
+    networks:
+      - default
+      - proxy
+
+networks:
+  proxy:
+    external: true
+```
+
+(If NPM already has a network you'd rather reuse, set `PROXY_NETWORK` in
+this repo's `.env` to its name instead.)
+
+Create one proxy host per hostname, all with the same upstream:
+
+| Domain names | Scheme | Forward hostname | Port | Websockets |
+| --- | --- | --- | --- | --- |
+| `<domain>`, `www.<domain>` | http | `rodent-caddy` | 80 | off |
+| `newsletter.<domain>` | http | `rodent-caddy` | 80 | off |
+| `n8n.<domain>` | http | `rodent-caddy` | 80 | **on** |
+
+On each host's **SSL** tab: request a Let's Encrypt certificate, and enable
+Force SSL, HTTP/2, and HSTS. Leave "Block common exploits" on.
+
+NPM already sends `Host`, `X-Real-IP`, `X-Forwarded-For`, and
+`X-Forwarded-Proto` on every proxy host. Do not repeat `proxy_set_header`
+in the Advanced tab: NPM puts that text at `server` level, and nginx ignores
+server-level `proxy_set_header` once the generated `location /` sets its own.
+For the `n8n.` host, paste this into **Advanced** so long executions and the
+editor's websocket are not cut off at nginx's 60-second default:
+
+```nginx
+proxy_read_timeout 3600s;
+proxy_send_timeout 3600s;
+```
+
+For `newsletter.`, raise the upload limit if listmonk media uploads fail:
+
+```nginx
+client_max_body_size 50m;
+```
+
+On the Caddy side, the global `servers` block in `Caddyfile` sets
+`trusted_proxies static private_ranges` with `trusted_proxies_strict`, so
+`{client_ip}` is the visitor's address and NPM's `X-Forwarded-Proto: https`
+passes through to listmonk and n8n. n8n additionally has
+`N8N_PROXY_HOPS=2` (NPM → Caddy). This is only safe because Caddy is not
+reachable from the internet; never publish its port on a public interface.
+
+Check the chain from the host:
+
+```sh
+docker compose logs -f caddy     # no TLS/ACME activity expected
+curl -I https://<domain>/        # served via NPM
+```
 
 Complete the supporting apps' first-run setup:
 
@@ -110,7 +181,9 @@ Cron example:
 17 3 * * * cd /opt/rodent-acoustics && ./scripts/backup.sh >> backups/backup.log 2>&1
 ```
 
-Copy backups off-server. A backup on the same disk is not a backup.
+Copy backups off-server. A backup on the same disk is not a backup. NPM's
+own data (proxy hosts, certificates) lives in its stack and needs its own
+backup.
 
 ## Restore
 
@@ -137,6 +210,44 @@ docker run --rm -v rodent-acoustics_n8n_data:/n8n \
 
 docker compose restart
 ```
+
+## Migrating to a new server
+
+`scripts/migrate-export.sh` writes one bundle with both database dumps, the
+listmonk uploads and n8n data volumes, the root `.env` (including
+`N8N_ENCRYPTION_KEY`), the running image versions, and checksums.
+`scripts/migrate-import.sh` restores it on a fresh clone.
+
+On the **old** server, for the final cutover (leaves listmonk/n8n stopped so
+nothing is written after the snapshot):
+
+```sh
+./scripts/migrate-export.sh --keep-stopped
+# Optionally include Nginx Proxy Manager's data dir (db + certificates):
+#   sudo NPM_DIR=/opt/npm ./scripts/migrate-export.sh --keep-stopped
+scp backups/rodent-migration-<ts>.tar newhost:/opt/rodent-acoustics/backups/
+```
+
+Without `--keep-stopped` the apps are paused only during the export, which
+suits a rehearsal run.
+
+On the **new** server, from a fresh clone:
+
+```sh
+./scripts/migrate-import.sh backups/rodent-migration-<ts>.tar
+```
+
+It verifies checksums, installs the bundled `.env` (or refuses if an
+existing `.env` has a different `N8N_ENCRYPTION_KEY`), creates the `proxy`
+network, initialises `appsdb`, restores both databases and volumes, runs
+`listmonk --upgrade` (a no-op when versions match), and starts the stack.
+It refuses to overwrite an existing `apps_pgdata` volume unless given
+`--force`. Do not run `listmonk --install` on the new server.
+
+The images are `:latest`; if the new server should run exactly the old
+versions, pin the tags listed in the bundle's `MANIFEST.txt` before
+importing. The bundle contains secrets: transfer it with `scp`/`rsync` and
+delete it from both servers once the move is confirmed.
 
 Legacy site database/uploads restore instructions remain in
 `old-site/docs/deployment.md`; those resources are not managed by the active
@@ -174,15 +285,16 @@ longer active. Their historical documentation remains under `old-site/`.
 ```sh
 cp .env.example .env
 $EDITOR .env              # DOMAIN=localhost plus generated app secrets
+docker network create proxy
 docker compose up -d appsdb
 docker compose run --rm listmonk ./listmonk --install --yes
 docker compose up -d
-open https://localhost
+# Caddy publishes no ports; hit it from a throwaway container on the network.
+docker run --rm --network proxy curlimages/curl -sI http://rodent-caddy/ -H 'Host: localhost'
 ```
 
-Caddy uses its internal CA for `localhost`, so the browser certificate warning
-is expected. The app subdomains are available as `newsletter.localhost` and
-`n8n.localhost`.
+To browse locally, run NPM (or temporarily add `ports: ["8080:80"]` to the
+`caddy` service) and open `http://localhost:8080`.
 
 For a lightweight HTML-only preview without Docker, use:
 

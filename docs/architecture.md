@@ -10,6 +10,7 @@
 | Legacy browser routes | `301` redirect to `/` | Includes physical QR and certificate URLs |
 | Removed API | Normal Caddy 404 | No API proxy or SPA fallback remains |
 | Supporting apps | Keep listmonk/n8n and `appsdb` | Same Compose project, network, `.env`, and Caddy imports |
+| Edge / TLS | Nginx Proxy Manager in front of Caddy | Caddy serves plain HTTP on the shared `proxy` network and trusts private-range `X-Forwarded-*` |
 | Fonts | Self-hosted VT323 and Silkscreen | OFL licenses included; no runtime font CDN |
 
 ## Active layout
@@ -79,14 +80,17 @@ a QR scan now reaches the homepage. API calls, uploaded-file URLs under
 
 ```text
 Internet
-   │
+   │  :80/:443
+Nginx Proxy Manager (separate stack; TLS)
+   │  http, external `proxy` network
 Caddy ── static files from ./new-site (read-only)
    │
    ├── newsletter.<domain> → listmonk ─┐
    └── n8n.<domain>        → n8n ──────┴→ appsdb (Postgres)
 ```
 
-Only Caddy publishes host ports. The Compose project name remains
+No service in this project publishes host ports; NPM reaches Caddy as
+`rodent-caddy:80`. The Compose project name remains
 `rodent-acoustics`, so existing supporting-app volume names remain stable.
 The retired `app` and `db` services and the active declarations for `pgdata`
 and `uploads` are removed; any existing legacy Docker volumes are left on disk

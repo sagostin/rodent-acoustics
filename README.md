@@ -29,11 +29,12 @@ Open http://localhost:8000. Editing `new-site/index.html` needs no build.
 ## Production
 
 One Compose project runs Caddy for the static site and the existing
-listmonk/n8n services on their subdomains:
+listmonk/n8n services on their subdomains, behind Nginx Proxy Manager:
 
 ```sh
 cp .env.example .env
 # Fill in DOMAIN, APPS_POSTGRES_PASSWORD, and N8N_ENCRYPTION_KEY.
+docker network create proxy   # shared with NPM
 docker compose up -d
 ```
 

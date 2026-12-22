@@ -59,6 +59,9 @@ services:
       N8N_PROTOCOL: https
       N8N_PORT: "5678"
       WEBHOOK_URL: https://n8n.${DOMAIN}/
+      # Two proxies in front (NPM → Caddy): trust both hops' X-Forwarded-*
+      # so n8n logs/rate-limits by the real client IP and sees https.
+      N8N_PROXY_HOPS: "2"
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?set N8N_ENCRYPTION_KEY in .env (openssl rand -hex 32)}
       GENERIC_TIMEZONE: ${TZ:-UTC}
       DB_TYPE: postgresdb

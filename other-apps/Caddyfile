@@ -13,8 +13,14 @@
 #
 # DOMAIN comes from .env (e.g. DOMAIN=rodentacoustics.ca). DNS A/AAAA
 # records for the two subdomains must point at the serving box.
+#
+# Nginx Proxy Manager terminates TLS in front of Caddy, so these blocks are
+# plain http://. The root Caddyfile's trusted_proxies settings make Caddy pass
+# NPM's X-Forwarded-For/-Proto through, so listmonk and n8n see the real
+# client IP and https. As a standalone Caddyfile with no proxy in front, drop
+# the http:// prefixes to get automatic HTTPS back.
 
-newsletter.{$DOMAIN} {
+http://newsletter.{$DOMAIN} {
 	encode zstd gzip
 	reverse_proxy listmonk:9000
 
@@ -25,7 +31,7 @@ newsletter.{$DOMAIN} {
 	}
 }
 
-n8n.{$DOMAIN} {
+http://n8n.{$DOMAIN} {
 	encode zstd gzip
 	# Caddy forwards websocket upgrade headers automatically (n8n's
 	# console uses them for live execution updates).

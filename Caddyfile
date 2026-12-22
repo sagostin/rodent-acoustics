@@ -1,7 +1,25 @@
-# Static rodentacoustics.ca — automatic HTTPS.
+# Static rodentacoustics.ca, served as plain HTTP behind Nginx Proxy Manager.
 # DOMAIN is passed in from .env (e.g. DOMAIN=rodentacoustics.ca).
+#
+# NPM terminates TLS (Let's Encrypt) and forwards to caddy:80 over the shared
+# `proxy` Docker network; Caddy publishes no host ports. Site addresses use an
+# explicit http:// scheme so Caddy never tries to obtain certificates or
+# redirect to HTTPS itself. See docs/deployment.md → "Nginx Proxy Manager".
 
-{$DOMAIN} {
+{
+	servers {
+		# Trust X-Forwarded-For / X-Forwarded-Proto / X-Forwarded-Host only from
+		# private addresses (NPM on the Docker network). Caddy is unreachable
+		# from the internet, so only NPM can supply these headers.
+		trusted_proxies static private_ranges
+		# Parse X-Forwarded-For right-to-left and stop at the first untrusted
+		# hop, so a client-supplied XFF value cannot spoof its IP.
+		trusted_proxies_strict
+		client_ip_headers X-Forwarded-For X-Real-IP
+	}
+}
+
+http://{$DOMAIN} {
 	encode zstd gzip
 
 	# The retired Vue/Go application lived at these URLs. Physical QR plates
@@ -25,7 +43,7 @@
 	}
 }
 
-www.{$DOMAIN} {
+http://www.{$DOMAIN} {
 	redir https://{$DOMAIN}{uri} permanent
 }
 
